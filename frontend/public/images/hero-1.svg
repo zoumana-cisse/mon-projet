@@ -1,0 +1,39 @@
+<svg width="1200" height="600" viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="1200" height="600" fill="url(#bg)"/>
+  
+  <!-- Decorative elements -->
+  <circle cx="200" cy="150" r="80" fill="rgba(255,255,255,0.1)"/>
+  <circle cx="1000" cy="450" r="120" fill="rgba(255,255,255,0.1)"/>
+  <circle cx="800" cy="100" r="60" fill="rgba(255,255,255,0.1)"/>
+  
+  <!-- Product icons -->
+  <g transform="translate(300,200)">
+    <!-- Rice -->
+    <ellipse cx="50" cy="30" rx="40" ry="25" fill="#f4d03f" opacity="0.9"/>
+    <ellipse cx="50" cy="30" rx="35" ry="20" fill="#f7dc6f"/>
+    
+    <!-- Beans -->
+    <ellipse cx="150" cy="80" rx="30" ry="20" fill="#8b4513" opacity="0.9"/>
+    <ellipse cx="150" cy="80" rx="25" ry="15" fill="#a0522d"/>
+    
+    <!-- Fonio -->
+    <ellipse cx="250" cy="40" rx="35" ry="22" fill="#d4ac0b" opacity="0.9"/>
+    <ellipse cx="250" cy="40" rx="30" ry="18" fill="#f1c40f"/>
+  </g>
+  
+  <!-- Text placeholder -->
+  <text x="600" y="320" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="48" font-weight="bold">
+    Produits Locaux d'Afrique
+  </text>
+  <text x="600" y="370" text-anchor="middle" fill="rgba(255,255,255,0.9)" font-family="Arial, sans-serif" font-size="24">
+    Haricot • Riz • Fonio
+  </text>
+</svg> 

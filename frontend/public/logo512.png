@@ -1,0 +1,27 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="logo512" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <rect width="512" height="512" rx="64" fill="url(#logo512)"/>
+  
+  <!-- Globe icon -->
+  <circle cx="256" cy="256" r="160" fill="none" stroke="white" stroke-width="8"/>
+  <path d="M96,256 L416,256" stroke="white" stroke-width="4"/>
+  <path d="M256,96 L256,416" stroke="white" stroke-width="4"/>
+  <path d="M160,160 Q256,213 352,160" stroke="white" stroke-width="4" fill="none"/>
+  <path d="M160,352 Q256,299 352,352" stroke="white" stroke-width="4" fill="none"/>
+  
+  <!-- Product icons -->
+  <circle cx="186" cy="213" r="20" fill="white" opacity="0.8"/>
+  <circle cx="326" cy="299" r="20" fill="white" opacity="0.8"/>
+  <circle cx="256" cy="373" r="20" fill="white" opacity="0.8"/>
+  
+  <!-- Text -->
+  <text x="256" y="480" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="32" font-weight="bold">
+    Africa Export
+  </text>
+</svg> 

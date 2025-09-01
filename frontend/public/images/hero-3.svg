@@ -1,0 +1,52 @@
+<svg width="1200" height="600" viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#11998e;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#38ef7d;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="1200" height="600" fill="url(#bg3)"/>
+  
+  <!-- Quality badge -->
+  <g transform="translate(500,200)">
+    <circle cx="100" cy="100" r="80" fill="rgba(255,255,255,0.2)" stroke="white" stroke-width="4"/>
+    <circle cx="100" cy="100" r="60" fill="rgba(255,255,255,0.3)" stroke="white" stroke-width="2"/>
+    
+    <!-- Checkmark -->
+    <path d="M70,100 L85,115 L130,70" stroke="white" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  
+  <!-- Product quality indicators -->
+  <g transform="translate(200,300)">
+    <!-- Organic -->
+    <circle cx="50" cy="50" r="30" fill="rgba(255,255,255,0.2)" stroke="white" stroke-width="2"/>
+    <text x="50" y="55" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12" font-weight="bold">BIO</text>
+    
+    <!-- Certified -->
+    <circle cx="150" cy="50" r="30" fill="rgba(255,255,255,0.2)" stroke="white" stroke-width="2"/>
+    <text x="150" y="55" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10" font-weight="bold">CERT</text>
+    
+    <!-- Premium -->
+    <circle cx="250" cy="50" r="30" fill="rgba(255,255,255,0.2)" stroke="white" stroke-width="2"/>
+    <text x="250" y="55" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10" font-weight="bold">PREMIUM</text>
+  </g>
+  
+  <!-- Stars -->
+  <g transform="translate(800,250)">
+    <polygon points="50,20 61,35 78,40 67,52 70,70 50,60 30,70 33,52 22,40 39,35" fill="white" opacity="0.9"/>
+    <polygon points="120,20 131,35 148,40 137,52 140,70 120,60 100,70 103,52 92,40 109,35" fill="white" opacity="0.9"/>
+    <polygon points="190,20 201,35 218,40 207,52 210,70 190,60 170,70 173,52 162,40 179,35" fill="white" opacity="0.9"/>
+    <polygon points="260,20 271,35 288,40 277,52 280,70 260,60 240,70 243,52 232,40 249,35" fill="white" opacity="0.9"/>
+    <polygon points="330,20 341,35 358,40 347,52 350,70 330,60 310,70 313,52 302,40 319,35" fill="white" opacity="0.9"/>
+  </g>
+  
+  <!-- Text -->
+  <text x="600" y="320" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="48" font-weight="bold">
+    Qualité Garantie
+  </text>
+  <text x="600" y="370" text-anchor="middle" fill="rgba(255,255,255,0.9)" font-family="Arial, sans-serif" font-size="24">
+    Produits certifiés et de haute qualité
+  </text>
+</svg> 

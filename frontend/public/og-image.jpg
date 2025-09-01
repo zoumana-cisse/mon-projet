@@ -1,0 +1,51 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="og" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="1200" height="630" fill="url(#og)"/>
+  
+  <!-- Decorative elements -->
+  <circle cx="200" cy="150" r="100" fill="rgba(255,255,255,0.1)"/>
+  <circle cx="1000" cy="480" r="150" fill="rgba(255,255,255,0.1)"/>
+  <circle cx="800" cy="100" r="80" fill="rgba(255,255,255,0.1)"/>
+  
+  <!-- Globe icon -->
+  <g transform="translate(200,200)">
+    <circle cx="100" cy="100" r="80" fill="none" stroke="white" stroke-width="6"/>
+    <path d="M20,100 L180,100" stroke="white" stroke-width="3"/>
+    <path d="M100,20 L100,180" stroke="white" stroke-width="3"/>
+    <path d="M40,40 Q100,80 160,40" stroke="white" stroke-width="3" fill="none"/>
+    <path d="M40,160 Q100,120 160,160" stroke="white" stroke-width="3" fill="none"/>
+  </g>
+  
+  <!-- Product icons -->
+  <g transform="translate(800,250)">
+    <!-- Rice -->
+    <ellipse cx="50" cy="30" rx="40" ry="25" fill="white" opacity="0.9"/>
+    <ellipse cx="50" cy="30" rx="35" ry="20" fill="rgba(255,255,255,0.7)"/>
+    
+    <!-- Beans -->
+    <ellipse cx="150" cy="80" rx="30" ry="20" fill="white" opacity="0.9"/>
+    <ellipse cx="150" cy="80" rx="25" ry="15" fill="rgba(255,255,255,0.7)"/>
+    
+    <!-- Fonio -->
+    <ellipse cx="250" cy="40" rx="35" ry="22" fill="white" opacity="0.9"/>
+    <ellipse cx="250" cy="40" rx="30" ry="18" fill="rgba(255,255,255,0.7)"/>
+  </g>
+  
+  <!-- Main text -->
+  <text x="600" y="280" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="72" font-weight="bold">
+    Africa Export Platform
+  </text>
+  <text x="600" y="350" text-anchor="middle" fill="rgba(255,255,255,0.9)" font-family="Arial, sans-serif" font-size="36">
+    Produits Locaux d'Afrique de l'Ouest
+  </text>
+  <text x="600" y="400" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-family="Arial, sans-serif" font-size="24">
+    Haricot • Riz • Fonio • Commerce International
+  </text>
+</svg> 

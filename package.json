@@ -1,0 +1,33 @@
+{
+  "name": "africa-export-platform",
+  "version": "1.0.0",
+  "description": "Plateforme web d'import-export de produits locaux d'Afrique de l'Ouest",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd backend && npm run dev",
+    "client": "cd frontend && npm start",
+    "build": "cd frontend && npm run build",
+    "install-all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "start": "cd backend && npm start"
+  },
+  "keywords": [
+    "africa",
+    "export",
+    "import",
+    "agriculture",
+    "react",
+    "nodejs",
+    "mongodb"
+  ],
+  "author": "Africa Export Platform Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@tailwindcss/typography": "^0.5.16",
+    "concurrently": "^8.2.2",
+    "tailwindcss": "^4.1.11"
+  },
+  "dependencies": {
+    "axios": "^1.11.0"
+  }
+}
