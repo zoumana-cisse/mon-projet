@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
@@ -37,7 +37,9 @@ const CartPage = () => {
       navigate('/login');
       return;
     }
-    navigate('/checkout', { state: { items: sellerItems } });
+    // Enregistrer les items du vendeur dans le localStorage pour la suite
+    localStorage.setItem('cartSellerItems', JSON.stringify(sellerItems));
+    navigate('/buyer-info');
   };
 
   const formatPrice = (price) => {
@@ -153,8 +155,7 @@ const CartPage = () => {
                         <div className="flex items-center space-x-2">
                           <button
                             onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
-                            disabled={isUpdating}
-                            className="p-1 rounded-md hover:bg-gray-100 disabled:opacity-50"
+                            className="p-1 rounded-md hover:bg-gray-100"
                           >
                             <FiMinus className="h-4 w-4" />
                           </button>
@@ -163,8 +164,7 @@ const CartPage = () => {
                           </span>
                           <button
                             onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
-                            disabled={isUpdating}
-                            className="p-1 rounded-md hover:bg-gray-100 disabled:opacity-50"
+                            className="p-1 rounded-md hover:bg-gray-100"
                           >
                             <FiPlus className="h-4 w-4" />
                           </button>

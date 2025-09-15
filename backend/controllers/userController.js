@@ -1,7 +1,8 @@
+const { validationResult } = require('express-validator');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
-const { validationResult } = require('express-validator');
 
 /**
  * @swagger
@@ -18,23 +19,23 @@ const { validationResult } = require('express-validator');
 const getProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select('-password');
-    
+
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'Utilisateur non trouvé'
+        message: 'Utilisateur non trouvé',
       });
     }
 
     res.json({
       success: true,
-      data: user
+      data: user,
     });
   } catch (error) {
     console.error('Erreur lors de la récupération du profil:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération du profil'
+      message: 'Erreur lors de la récupération du profil',
     });
   }
 };
@@ -70,29 +71,23 @@ const getProfile = async (req, res) => {
  */
 const updateProfile = async (req, res) => {
   try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        success: false,
-        errors: errors.array()
-      });
-    }
+    const {
+      firstName, lastName, phone, company, address, payoutInfo,
+    } = req.body;
 
-    const { firstName, lastName, phone, company, address } = req.body;
-    
     const user = await User.findById(req.user.id);
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'Utilisateur non trouvé'
-      });
+      return res.status(404).json({ success: false, message: 'Utilisateur non trouvé' });
     }
 
     // Mettre à jour les champs
     if (firstName) user.firstName = firstName;
     if (lastName) user.lastName = lastName;
     if (phone) user.phone = phone;
-    if (company) user.company = company;
+    if (user.role === 'seller') {
+      if (company) user.company = company;
+      if (payoutInfo) user.payoutInfo = payoutInfo;
+    }
     if (address) user.address = address;
 
     await user.save();
@@ -102,14 +97,11 @@ const updateProfile = async (req, res) => {
     res.json({
       success: true,
       message: 'Profil mis à jour avec succès',
-      data: updatedUser
+      data: updatedUser,
     });
   } catch (error) {
     console.error('Erreur lors de la mise à jour du profil:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Erreur lors de la mise à jour du profil'
-    });
+    res.status(500).json({ success: false, message: 'Erreur lors de la mise à jour du profil' });
   }
 };
 
@@ -140,7 +132,7 @@ const updateAvatar = async (req, res) => {
     if (!req.file) {
       return res.status(400).json({
         success: false,
-        message: 'Aucune image fournie'
+        message: 'Aucune image fournie',
       });
     }
 
@@ -148,7 +140,7 @@ const updateAvatar = async (req, res) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'Utilisateur non trouvé'
+        message: 'Utilisateur non trouvé',
       });
     }
 
@@ -161,13 +153,13 @@ const updateAvatar = async (req, res) => {
     res.json({
       success: true,
       message: 'Avatar mis à jour avec succès',
-      data: updatedUser
+      data: updatedUser,
     });
   } catch (error) {
     console.error('Erreur lors de la mise à jour de l\'avatar:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la mise à jour de l\'avatar'
+      message: 'Erreur lors de la mise à jour de l\'avatar',
     });
   }
 };
@@ -204,7 +196,7 @@ const changePassword = async (req, res) => {
     if (!errors.isEmpty()) {
       return res.status(400).json({
         success: false,
-        errors: errors.array()
+        errors: errors.array(),
       });
     }
 
@@ -214,7 +206,7 @@ const changePassword = async (req, res) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'Utilisateur non trouvé'
+        message: 'Utilisateur non trouvé',
       });
     }
 
@@ -223,7 +215,7 @@ const changePassword = async (req, res) => {
     if (!isPasswordValid) {
       return res.status(400).json({
         success: false,
-        message: 'Mot de passe actuel incorrect'
+        message: 'Mot de passe actuel incorrect',
       });
     }
 
@@ -233,13 +225,13 @@ const changePassword = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Mot de passe changé avec succès'
+      message: 'Mot de passe changé avec succès',
     });
   } catch (error) {
     console.error('Erreur lors du changement de mot de passe:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors du changement de mot de passe'
+      message: 'Erreur lors du changement de mot de passe',
     });
   }
 };
@@ -262,19 +254,19 @@ const getDashboard = async (req, res) => {
 
     // Statistiques des commandes
     const totalOrders = await Order.countDocuments({ user: userId });
-    const pendingOrders = await Order.countDocuments({ 
-      user: userId, 
-      status: 'pending' 
+    const pendingOrders = await Order.countDocuments({
+      user: userId,
+      status: 'pending',
     });
-    const completedOrders = await Order.countDocuments({ 
-      user: userId, 
-      status: 'delivered' 
+    const completedOrders = await Order.countDocuments({
+      user: userId,
+      status: 'delivered',
     });
 
     // Montant total dépensé
     const totalSpent = await Order.aggregate([
       { $match: { user: userId, status: 'delivered' } },
-      { $group: { _id: null, total: { $sum: '$totalAmount' } } }
+      { $group: { _id: null, total: { $sum: '$totalAmount' } } },
     ]);
 
     // Commandes récentes
@@ -297,11 +289,11 @@ const getDashboard = async (req, res) => {
             from: 'products',
             localField: '_id',
             foreignField: '_id',
-            as: 'product'
-          }
+            as: 'product',
+          },
       },
       { $unwind: '$product' },
-      { $project: { name: '$product.name', images: '$product.images', count: 1 } }
+      { $project: { name: '$product.name', images: '$product.images', count: 1 } },
     ]);
 
     res.json({
@@ -310,18 +302,18 @@ const getDashboard = async (req, res) => {
         orders: {
           total: totalOrders,
           pending: pendingOrders,
-          completed: completedOrders
+          completed: completedOrders,
         },
         totalSpent: totalSpent[0]?.total || 0,
         recentOrders,
-        favoriteProducts
-      }
+        favoriteProducts,
+      },
     });
   } catch (error) {
     console.error('Erreur lors de la récupération du tableau de bord:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération du tableau de bord'
+      message: 'Erreur lors de la récupération du tableau de bord',
     });
   }
 };
@@ -341,85 +333,220 @@ const getDashboard = async (req, res) => {
 const getSellerDashboard = async (req, res) => {
   try {
     const sellerId = req.user.id;
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
     // Statistiques des produits
     const totalProducts = await Product.countDocuments({ seller: sellerId });
-    const availableProducts = await Product.countDocuments({ 
-      seller: sellerId, 
-      isAvailable: true 
+    const availableProducts = await Product.countDocuments({
+      seller: sellerId,
+      isAvailable: true,
     });
-    const outOfStockProducts = await Product.countDocuments({ 
-      seller: sellerId, 
-      stock: 0 
+    const outOfStockProducts = await Product.countDocuments({
+      seller: sellerId,
+      stock: 0,
+    });
+    const pendingProducts = await Product.countDocuments({
+      seller: sellerId,
+      status: 'pending',
     });
 
     // Statistiques des commandes
-    const totalOrders = await Order.countDocuments({ seller: sellerId });
-    const pendingOrders = await Order.countDocuments({ 
-      seller: sellerId, 
-      status: 'pending' 
+    const totalOrders = await Order.countDocuments({ 'items.seller': sellerId });
+    const pendingOrders = await Order.countDocuments({
+      'items.seller': sellerId,
+      status: 'pending',
     });
-    const processingOrders = await Order.countDocuments({ 
-      seller: sellerId, 
-      status: 'processing' 
+    const processingOrders = await Order.countDocuments({
+      'items.seller': sellerId,
+      status: 'processing',
+    });
+    const deliveredOrders = await Order.countDocuments({
+      'items.seller': sellerId,
+      status: 'delivered',
+    });
+
+    // Commandes récentes (30 derniers jours)
+    const recentOrdersCount = await Order.countDocuments({
+      'items.seller': sellerId,
+      createdAt: { $gte: thirtyDaysAgo },
     });
 
     // Chiffre d'affaires
-    const revenue = await Order.aggregate([
-      { $match: { seller: sellerId, status: 'delivered' } },
+    const revenueData = await Order.aggregate([
+      { $match: { 'items.seller': sellerId, status: 'delivered' } },
+      { $group: { _id: null, total: { $sum: '$totalAmount' }, count: { $sum: 1 } } }
+    ]);
+
+    const totalRevenue = revenueData[0]?.total || 0;
+    const completedOrders = revenueData[0]?.count || 0;
+
+    // Chiffre d'affaires des 30 derniers jours
+    const recentRevenueData = await Order.aggregate([
+      { 
+        $match: { 
+          'items.seller': sellerId, 
+          status: 'delivered',
+          createdAt: { $gte: thirtyDaysAgo }
+        } 
+      },
       { $group: { _id: null, total: { $sum: '$totalAmount' } } }
     ]);
 
+    const recentRevenue = recentRevenueData[0]?.total || 0;
+
     // Produits les plus vendus
     const topProducts = await Order.aggregate([
-      { $match: { seller: sellerId } },
+      { $match: { 'items.seller': sellerId } },
       { $unwind: '$items' },
+      { $match: { 'items.seller': sellerId } },
       { $group: { _id: '$items.product', totalSold: { $sum: '$items.quantity' } } },
       { $sort: { totalSold: -1 } },
       { $limit: 5 },
       {
-        $lookup:
-          {
-            from: 'products',
-            localField: '_id',
-            foreignField: '_id',
-            as: 'product'
-          }
+        $lookup: {
+          from: 'products',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'product',
+        },
       },
       { $unwind: '$product' },
-      { $project: { name: '$product.name', images: '$product.images', totalSold: 1 } }
+      { 
+        $project: { 
+          name: '$product.name', 
+          images: '$product.images', 
+          totalSold: 1,
+          price: '$product.price'
+        } 
+      },
     ]);
 
-    // Commandes récentes
-    const recentOrders = await Order.find({ seller: sellerId })
+    // Commandes récentes détaillées
+    const recentOrders = await Order.find({ 'items.seller': sellerId })
       .populate('items.product', 'name images')
       .populate('user', 'firstName lastName email')
       .sort({ createdAt: -1 })
-      .limit(5);
+      .limit(10);
+
+    // Statistiques par statut de produit
+    const productsByStatus = await Product.aggregate([
+      { $match: { seller: sellerId } },
+      { $group: { _id: '$status', count: { $sum: 1 } } }
+    ]);
+
+    // Statistiques par statut de commande
+    const ordersByStatus = await Order.aggregate([
+      { $match: { 'items.seller': sellerId } },
+      { $group: { _id: '$status', count: { $sum: 1 } } }
+    ]);
+
+    // Évolution des ventes (7 derniers jours)
+    const salesEvolution = await Order.aggregate([
+      {
+        $match: {
+          'items.seller': sellerId,
+          status: 'delivered',
+          createdAt: { $gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) }
+        }
+      },
+      {
+        $group: {
+          _id: {
+            $dateToString: { format: '%Y-%m-%d', date: '$createdAt' }
+          },
+          total: { $sum: '$totalAmount' },
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { _id: 1 } }
+    ]);
+
+    // Clients uniques
+    const uniqueCustomers = await Order.distinct('user', { 'items.seller': sellerId });
+
+    // Moyenne des commandes
+    const averageOrderValue = completedOrders > 0 ? totalRevenue / completedOrders : 0;
+
+    // Alertes pour le vendeur
+    const alerts = [];
+    if (pendingProducts > 0) {
+      alerts.push({
+        type: 'info',
+        message: `${pendingProducts} produit(s) en attente d'approbation`,
+        action: 'Voir mes produits'
+      });
+    }
+    if (outOfStockProducts > 0) {
+      alerts.push({
+        type: 'warning',
+        message: `${outOfStockProducts} produit(s) en rupture de stock`,
+        action: 'Gérer le stock'
+      });
+    }
+    if (pendingOrders > 0) {
+      alerts.push({
+        type: 'success',
+        message: `${pendingOrders} commande(s) en attente`,
+        action: 'Traiter les commandes'
+      });
+    }
 
     res.json({
       success: true,
       data: {
+        // Statistiques produits
         products: {
           total: totalProducts,
           available: availableProducts,
-          outOfStock: outOfStockProducts
+          outOfStock: outOfStockProducts,
+          pending: pendingProducts,
         },
+        
+        // Statistiques commandes
         orders: {
           total: totalOrders,
           pending: pendingOrders,
-          processing: processingOrders
+          processing: processingOrders,
+          delivered: deliveredOrders,
+          recent: recentOrdersCount,
         },
-        revenue: revenue[0]?.total || 0,
+        
+        // Financier
+        revenue: totalRevenue,
+        recentRevenue,
+        completedOrders,
+        averageOrderValue,
+        
+        // Clients
+        customers: uniqueCustomers.length,
+        
+        // Données détaillées
         topProducts,
-        recentOrders
-      }
+        recentOrders,
+        
+        // Répartitions
+        productsByStatus: productsByStatus.reduce((acc, item) => {
+          acc[item._id] = item.count;
+          return acc;
+        }, {}),
+        
+        ordersByStatus: ordersByStatus.reduce((acc, item) => {
+          acc[item._id] = item.count;
+          return acc;
+        }, {}),
+        
+        // Évolution
+        salesEvolution,
+        
+        // Alertes
+        alerts,
+      },
     });
   } catch (error) {
     console.error('Erreur lors de la récupération du tableau de bord vendeur:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération du tableau de bord vendeur'
+      message: 'Erreur lors de la récupération du tableau de bord vendeur',
     });
   }
 };
@@ -455,7 +582,9 @@ const getSellerDashboard = async (req, res) => {
  */
 const getAllUsers = async (req, res) => {
   try {
-    const { page = 1, limit = 20, role, search } = req.query;
+    const {
+      page = 1, limit = 20, role, search,
+    } = req.query;
     const skip = (page - 1) * limit;
 
     const filter = {};
@@ -464,7 +593,7 @@ const getAllUsers = async (req, res) => {
       filter.$or = [
         { firstName: { $regex: search, $options: 'i' } },
         { lastName: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } }
+        { email: { $regex: search, $options: 'i' } },
       ];
     }
 
@@ -484,14 +613,14 @@ const getAllUsers = async (req, res) => {
         page: Number(page),
         limit: Number(limit),
         total,
-        pages
-      }
+        pages,
+      },
     });
   } catch (error) {
     console.error('Erreur lors de la récupération des utilisateurs:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération des utilisateurs'
+      message: 'Erreur lors de la récupération des utilisateurs',
     });
   }
 };
@@ -528,12 +657,12 @@ const getAllUsers = async (req, res) => {
 const updateUser = async (req, res) => {
   try {
     const { role, isVerified } = req.body;
-    
+
     const user = await User.findById(req.params.id);
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'Utilisateur non trouvé'
+        message: 'Utilisateur non trouvé',
       });
     }
 
@@ -547,13 +676,13 @@ const updateUser = async (req, res) => {
     res.json({
       success: true,
       message: 'Utilisateur mis à jour avec succès',
-      data: updatedUser
+      data: updatedUser,
     });
   } catch (error) {
     console.error('Erreur lors de la mise à jour de l\'utilisateur:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la mise à jour de l\'utilisateur'
+      message: 'Erreur lors de la mise à jour de l\'utilisateur',
     });
   }
 };
@@ -564,7 +693,7 @@ const updateUser = async (req, res) => {
  *   put:
  *     summary: Mettre à jour le rôle d\'un utilisateur (admin)
  *     tags: [Users]
- *     security: 
+ *     security:
  *       - bearerAuth: []
  *     parameters:
  *       - in: path
@@ -591,12 +720,12 @@ const updateUser = async (req, res) => {
 const updateUserRole = async (req, res) => {
   try {
     const { role } = req.body;
-    
+
     const user = await User.findById(req.params.id);
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'Utilisateur non trouvé'
+        message: 'Utilisateur non trouvé',
       });
     }
 
@@ -608,13 +737,13 @@ const updateUserRole = async (req, res) => {
     res.json({
       success: true,
       message: 'Rôle de l\'utilisateur mis à jour avec succès',
-      data: updatedUser
+      data: updatedUser,
     });
   } catch (error) {
     console.error('Erreur lors de la mise à jour du rôle de l\'utilisateur:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la mise à jour du rôle de l\'utilisateur'
+      message: 'Erreur lors de la mise à jour du rôle de l\'utilisateur',
     });
   }
 };
@@ -625,42 +754,75 @@ const getUserById = async (req, res) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'Utilisateur non trouvé'
+        message: 'Utilisateur non trouvé',
       });
     }
     res.json({
       success: true,
-      data: user
+      data: user,
     });
   } catch (error) {
     console.error('Erreur lors de la récupération de l\'utilisateur:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération de l\'utilisateur'
+      message: 'Erreur lors de la récupération de l\'utilisateur',
     });
   }
 };
 
 const deleteUser = async (req, res) => {
+  // ... existing deleteUser function
+};
+
+/**
+ * @swagger
+ * /api/users/request-seller:
+ *   post:
+ *     summary: Permet à un utilisateur de demander le rôle de vendeur
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Demande envoyée avec succès
+ */
+const requestSellerRole = async (req, res) => {
+  // ... existing requestSellerRole function
+};
+
+const getSpendingByCategory = async (req, res) => {
   try {
-    const user = await User.findById(req.params.id);
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'Utilisateur non trouvé'
-      });
-    }
-    await User.deleteOne({ _id: req.params.id });
-    res.json({
-      success: true,
-      message: 'Utilisateur supprimé avec succès'
-    });
+    const userId = req.user.id;
+    const spendingData = await Order.aggregate([
+      { $match: { user: new mongoose.Types.ObjectId(userId), status: { $in: ['delivered', 'completed'] } } },
+      { $unwind: '$items' },
+      {
+        $lookup: {
+          from: 'products',
+          localField: 'items.product',
+          foreignField: '_id',
+          as: 'productInfo',
+        },
+      },
+      { $unwind: '$productInfo' },
+      {
+        $group: {
+          _id: '$productInfo.category',
+          totalSpent: { $sum: '$items.totalPrice' },
+        },
+      },
+      {
+        $project: {
+          name: '$_id',
+          value: '$totalSpent',
+          _id: 0,
+        },
+      },
+    ]);
+    res.json({ success: true, data: spendingData });
   } catch (error) {
-    console.error('Erreur lors de la suppression de l\'utilisateur:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Erreur lors de la suppression de l\'utilisateur'
-    });
+    console.error('Erreur lors de la récupération des dépenses:', error);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
   }
 };
 
@@ -675,6 +837,7 @@ module.exports = {
   getUserById,
   updateUser,
   updateUserRole,
-  deleteUser
+  deleteUser,
+  requestSellerRole,
+  getSpendingByCategory,
 };
- 

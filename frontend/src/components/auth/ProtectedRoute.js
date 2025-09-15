@@ -7,21 +7,31 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   const { isAuthenticated, user, loading } = useSelector(state => state.auth);
   const location = useLocation();
 
+  // Debug logs
+  console.log('ProtectedRoute Debug:', {
+    isAuthenticated,
+    user,
+    loading,
+    allowedRoles,
+    currentPath: location.pathname
+  });
+
   if (loading) {
     return <LoadingSpinner />;
   }
 
   if (!isAuthenticated) {
-    // Rediriger vers la page de connexion avec l'URL de retour
+    console.log('❌ Non authentifié, redirection vers /login');
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   // Vérifier les rôles si spécifiés
   if (allowedRoles.length > 0 && user && !allowedRoles.includes(user.role)) {
-    // Rediriger vers la page d'accueil si l'utilisateur n'a pas les permissions
+    console.log('❌ Rôle non autorisé:', user.role, 'Autorisés:', allowedRoles);
     return <Navigate to="/" replace />;
   }
 
+  console.log('✅ Accès autorisé');
   return children;
 };
 

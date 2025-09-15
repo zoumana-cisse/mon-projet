@@ -1,43 +1,47 @@
 const mongoose = require('mongoose');
 
-/**
- * @swagger
- * components:
- *   schemas:
- *     Conversation:
- *       type: object
- *       properties:
- *         _id:
- *           type: string
- *           description: ID unique de la conversation
- *         participants:
- *           type: array
- *           items:
- *             $ref: '#/components/schemas/User'
- *           description: Liste des participants à la conversation
- *         lastMessage:
- *           $ref: '#/components/schemas/Message'
- *         createdAt:
- *           type: string
- *           format: date-time
- *         updatedAt:
- *           type: string
- *           format: date-time
- */
 const conversationSchema = new mongoose.Schema({
   participants: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     required: true
   }],
+  type: {
+    type: String,
+    enum: ['direct', 'order_support', 'general_support'],
+    default: 'direct'
+  },
+  subject: {
+    type: String,
+    maxlength: 200
+  },
   lastMessage: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Message'
-  }
+  },
+  lastMessageAt: Date,
+  unreadCount: {
+    type: Map,
+    of: Number,
+    default: {}
+  },
+  isActive: {
+    type: Boolean,
+    default: true
+  },
+  metadata: {
+    orderId: mongoose.Schema.Types.ObjectId,
+    productId: mongoose.Schema.Types.ObjectId,
+    supportTicketId: String
+  },
+  tags: [String]
 }, {
   timestamps: true
 });
 
+// Index pour les recherches
 conversationSchema.index({ participants: 1 });
+conversationSchema.index({ lastMessageAt: -1 });
+conversationSchema.index({ type: 1 });
 
 module.exports = mongoose.model('Conversation', conversationSchema);

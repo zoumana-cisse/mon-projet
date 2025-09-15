@@ -64,8 +64,9 @@ router.post('/register', [
     .withMessage('Le nom doit contenir entre 2 et 50 caractères'),
   body('phone')
     .optional()
-    .matches(/^\+[0-9]{1,4}\s[0-9\s]{8,12}$/)
-    .withMessage('Numéro de téléphone invalide (format: +221 77 123 45 67)'),
+  // Accepte tous les indicatifs africains ou rien, 8 à 12 chiffres, avec ou sans espaces/tirets
+    .matches(/^((\+221|221|\+225|225|\+223|223|\+226|226|\+227|227|\+228|228|\+229|229|\+234|234|\+233|233|\+224|224|\+245|245|\+232|232|\+231|231|\+238|238|\+222|222|\+212|212|\+213|213|\+216|216|\+20|20|\+250|250|\+256|256|\+257|257|\+258|258|\+260|260|\+261|261|\+262|262|\+263|263|\+239|239|\+235|235|\+236|236|\+237|237|\+240|240|\+241|241|\+242|242|\+243|243|\+246|246|\+248|248|\+249|249|\+252|252|\+253|253|\+254|254|\+255|255|\+256|256|\+257|257|\+258|258|\+260|260|\+261|261|\+262|262|\+263|263)?[\s-]?[0-9]{8,12})$/)
+    .withMessage('Numéro de téléphone invalide (Afrique entière : ex +22507070707, +212600000000, +254700000000, 07070707, 771234567)'),
   body('role')
     .optional()
     .isIn(['user', 'seller'])
@@ -74,14 +75,14 @@ router.post('/register', [
     .optional()
     .trim()
     .isLength({ max: 100 })
-    .withMessage('Le nom de l\'entreprise ne peut pas dépasser 100 caractères')
+    .withMessage('Le nom de l\'entreprise ne peut pas dépasser 100 caractères'),
 ], (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({
       success: false,
       message: 'Données invalides',
-      errors: errors.array()
+      errors: errors.array(),
     });
   }
   next();
@@ -121,14 +122,14 @@ router.post('/login', [
     .withMessage('Email invalide'),
   body('password')
     .notEmpty()
-    .withMessage('Mot de passe requis')
+    .withMessage('Mot de passe requis'),
 ], (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({
       success: false,
       message: 'Données invalides',
-      errors: errors.array()
+      errors: errors.array(),
     });
   }
   next();
@@ -182,14 +183,14 @@ router.post('/forgot-password', [
   body('email')
     .isEmail()
     .normalizeEmail()
-    .withMessage('Email invalide')
+    .withMessage('Email invalide'),
 ], (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({
       success: false,
       message: 'Données invalides',
-      errors: errors.array()
+      errors: errors.array(),
     });
   }
   next();
@@ -228,14 +229,14 @@ router.post('/reset-password', [
     .withMessage('Token requis'),
   body('password')
     .isLength({ min: 6 })
-    .withMessage('Le mot de passe doit contenir au moins 6 caractères')
+    .withMessage('Le mot de passe doit contenir au moins 6 caractères'),
 ], (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({
       success: false,
       message: 'Données invalides',
-      errors: errors.array()
+      errors: errors.array(),
     });
   }
   next();
@@ -302,20 +303,21 @@ router.put('/profile', [
     .withMessage('Le nom doit contenir entre 2 et 50 caractères'),
   body('phone')
     .optional()
-    .matches(/^\+[0-9]{1,4}\s[0-9\s]{8,12}$/)
-    .withMessage('Numéro de téléphone invalide (format: +221 77 123 45 67)'),
+  // Accepte tous les indicatifs africains ou rien, 8 à 12 chiffres, avec ou sans espaces/tirets
+    .matches(/^((\+221|221|\+225|225|\+223|223|\+226|226|\+227|227|\+228|228|\+229|229|\+234|234|\+233|233|\+224|224|\+245|245|\+232|232|\+231|231|\+238|238|\+222|222|\+212|212|\+213|213|\+216|216|\+20|20|\+250|250|\+256|256|\+257|257|\+258|258|\+260|260|\+261|261|\+262|262|\+263|263|\+239|239|\+235|235|\+236|236|\+237|237|\+240|240|\+241|241|\+242|242|\+243|243|\+246|246|\+248|248|\+249|249|\+252|252|\+253|253|\+254|254|\+255|255|\+256|256|\+257|257|\+258|258|\+260|260|\+261|261|\+262|262|\+263|263)?[\s-]?[0-9]{8,12})$/)
+    .withMessage('Numéro de téléphone invalide (Afrique entière : ex +22507070707, +212600000000, +254700000000, 07070707, 771234567)'),
   body('company')
     .optional()
     .trim()
     .isLength({ max: 100 })
-    .withMessage('Le nom de l\'entreprise ne peut pas dépasser 100 caractères')
+    .withMessage('Le nom de l\'entreprise ne peut pas dépasser 100 caractères'),
 ], (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({
       success: false,
       message: 'Données invalides',
-      errors: errors.array()
+      errors: errors.array(),
     });
   }
   next();
@@ -359,14 +361,14 @@ router.post('/change-password', [
     .withMessage('Mot de passe actuel requis'),
   body('newPassword')
     .isLength({ min: 6 })
-    .withMessage('Le nouveau mot de passe doit contenir au moins 6 caractères')
+    .withMessage('Le nouveau mot de passe doit contenir au moins 6 caractères'),
 ], (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({
       success: false,
       message: 'Données invalides',
-      errors: errors.array()
+      errors: errors.array(),
     });
   }
   next();
@@ -386,4 +388,4 @@ router.post('/change-password', [
  */
 router.post('/logout', auth, authController.logout);
 
-module.exports = router; 
+module.exports = router;

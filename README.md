@@ -1,285 +1,475 @@
-# 🌍 Plateforme d'Import-Export de Produits Locaux d'Afrique de l'Ouest
+# 🚀 Africa Export - Marketplace Africain
 
-Une plateforme web moderne et complète pour faciliter l'import-export de produits agricoles locaux d'Afrique de l'Ouest (haricot, riz, fonio, etc.).
+Une plateforme de marketplace complète pour l'Afrique, développée avec React.js et Node.js.
 
-## 🚀 Fonctionnalités Principales
+## 📋 Table des matières
 
-### 👥 Pour les Visiteurs
-- ✅ Consultation libre du catalogue des produits
-- ✅ Fiche produit détaillée avec images et descriptions
-- ✅ Recherche et filtrage avancés (catégorie, prix, origine)
-- ✅ Formulaire de contact / demande de devis
-- ✅ Navigation responsive et moderne
+- [Fonctionnalités](#-fonctionnalités)
+- [Technologies utilisées](#-technologies-utilisées)
+- [Prérequis](#-prérequis)
+- [Installation](#-installation)
+- [Configuration](#-configuration)
+- [Lancement](#-lancement)
+- [Utilisation](#-utilisation)
+- [API Documentation](#-api-documentation)
+- [Structure du projet](#-structure-du-projet)
+- [Tests](#-tests)
+- [Déploiement](#-déploiement)
+- [Contribution](#-contribution)
+- [Support](#-support)
 
-### 👤 Pour les Utilisateurs
-- ✅ Inscription / Connexion sécurisée avec JWT
-- ✅ Tableau de bord personnel avec statistiques
-- ✅ Gestion de panier d'achat complet
-- ✅ Historique des commandes détaillé
-- ✅ Paiement en ligne (Orange Money, MTN Mobile Money, PayPal)
-- ✅ Messagerie directe avec les vendeurs
-- ✅ Gestion de profil et préférences
+## ✨ Fonctionnalités
 
-### 🏪 Pour les Vendeurs
-- ✅ Création et gestion de produits avec images
-- ✅ Gestion des stocks en temps réel
-- ✅ Réception et suivi des commandes
-- ✅ Tableau de bord avec statistiques de vente
-- ✅ Gestion des paiements et livraisons
-- ✅ Profil vendeur avec informations d'entreprise
+### 👥 Gestion des utilisateurs
+- **Inscription/Connexion** avec authentification JWT
+- **Rôles multiples** : Admin, Vendeur, Acheteur
+- **Vérification email** et réinitialisation de mot de passe
+- **Profils utilisateurs** complets avec gestion des informations
 
-### 🔧 Pour les Administrateurs
-- ✅ Gestion complète des utilisateurs
-- ✅ Modération des produits et avis
-- ✅ Statistiques de vente détaillées
-- ✅ Gestion des commandes et paiements
-- ✅ Paramétrage des options de la plateforme
+### 🛍️ Marketplace
+- **Catalogue produits** avec recherche et filtres avancés
+- **Gestion des produits** pour les vendeurs (CRUD complet)
+- **Catégories** et tags pour une meilleure organisation
+- **Images multiples** et descriptions détaillées
+- **Système d'approbation** des produits par les administrateurs
 
-## 🛠️ Technologies Utilisées
+### 🛒 Système de commandes
+- **Panier d'achat** avec gestion des quantités
+- **Processus de commande** complet
+- **Suivi des commandes** en temps réel
+- **Historique des commandes** pour chaque utilisateur
+- **Statuts de commande** : En attente, Confirmée, Expédiée, Livrée, Annulée
 
-### Frontend
-- **React.js 18** - Interface utilisateur moderne
-- **Redux Toolkit** - Gestion d'état centralisée
-- **React Router v6** - Navigation SPA
-- **Tailwind CSS** - Styling moderne et responsive
-- **React Hook Form** - Gestion des formulaires
-- **React Query** - Gestion du cache et des requêtes
-- **Axios** - Requêtes HTTP
-- **React Icons** - Icônes modernes
-- **React Hot Toast** - Notifications utilisateur
+### 💰 Gestion financière
+- **Calcul automatique** des prix et taxes
+- **Système de commission** pour la plateforme (5%)
+- **Génération de factures** PDF
+- **Historique des transactions**
+- **Statistiques de revenus** pour vendeurs et admin
+
+### 🔐 Administration
+- **Dashboard admin** complet avec statistiques en temps réel
+- **Gestion des utilisateurs** (suspendre, réactiver, supprimer)
+- **Modération des produits** (approbation, refus)
+- **Gestion des commandes** et litiges
+- **Paramètres système** configurables
+- **Logs de sécurité** et monitoring
+
+### 📊 Analytics et rapports
+- **Statistiques détaillées** : utilisateurs, produits, commandes, revenus
+- **Top vendeurs** et produits populaires
+- **Tendances** et analyses de performance
+- **Rapports mensuels/hebdomadaires**
+- **Graphiques interactifs** avec données en temps réel
+
+### 🔒 Sécurité
+- **Authentification JWT** sécurisée
+- **Hachage des mots de passe** avec bcrypt
+- **Validation des données** côté serveur et client
+- **Protection CORS** configurée
+- **Rate limiting** pour éviter les abus
+- **Logs d'audit** pour toutes les actions sensibles
+
+## 🛠️ Technologies utilisées
 
 ### Backend
 - **Node.js** - Runtime JavaScript
-- **Express.js** - Framework web robuste
-- **JWT** - Authentification sécurisée
-- **Mongoose** - ODM MongoDB avec validation
-- **bcryptjs** - Chiffrement des mots de passe
-- **Multer** - Gestion des uploads de fichiers
-- **Nodemailer** - Envoi d'emails transactionnels
-- **Swagger** - Documentation API automatique
+- **Express.js** - Framework web
+- **MongoDB** - Base de données NoSQL
+- **Mongoose** - ODM pour MongoDB
+- **JWT** - Authentification
+- **bcryptjs** - Hachage des mots de passe
+- **Socket.io** - Communication temps réel
+- **Multer** - Upload de fichiers
+- **Cors** - Gestion CORS
+- **Helmet** - Sécurité HTTP
+- **Morgan** - Logging HTTP
 
-### Base de Données
-- **MongoDB Atlas** - Base de données cloud scalable
-- **Mongoose** - Modélisation des données avec validation
+### Frontend
+- **React.js** - Framework UI
+- **Redux Toolkit** - Gestion d'état
+- **React Query** - Gestion des données serveur
+- **React Router** - Navigation
+- **Axios** - Client HTTP
+- **Tailwind CSS** - Framework CSS
+- **React Icons** - Icônes
+- **React Hot Toast** - Notifications
+- **React Hook Form** - Gestion des formulaires
 
-### Sécurité & Performance
-- **Helmet** - Sécurité des headers HTTP
-- **Rate Limiting** - Protection contre les attaques
-- **CORS** - Gestion des requêtes cross-origin
-- **Compression** - Optimisation des performances
-- **Morgan** - Logging des requêtes
+### Outils de développement
+- **ESLint** - Linting JavaScript
+- **Prettier** - Formatage de code
+- **Nodemon** - Redémarrage automatique
+- **Concurrently** - Exécution parallèle de scripts
 
-## 📦 Installation et Configuration
+## 📋 Prérequis
 
-### Prérequis
-- Node.js (v16 ou supérieur)
-- npm ou yarn
-- Compte MongoDB Atlas
-- Compte Cloudinary (pour les images)
+Avant de commencer, assurez-vous d'avoir installé :
 
-### 1. Cloner le projet
+- **Node.js** (version 14 ou supérieure)
+- **npm** ou **yarn**
+- **MongoDB** (local ou cloud)
+- **Git**
+
+## 🚀 Installation
+
+### 1. Cloner le repository
+
 ```bash
-git clone <repository-url>
-cd africa-export-platform
+git clone <url-du-repository>
+cd africa-export-marketplace
 ```
 
-### 2. Installer les dépendances
+### 2. Installer les dépendances backend
+
 ```bash
-npm run install-all
+cd backend
+npm install
 ```
 
-### 3. Configuration des variables d'environnement
+### 3. Installer les dépendances frontend
 
-#### Backend (.env)
+```bash
+cd ../frontend
+npm install
+```
+
+## ⚙️ Configuration
+
+### 1. Configuration de la base de données
+
+Créez un fichier `.env` dans le dossier `backend` :
+
 ```env
-# Serveur
-PORT=5000
-NODE_ENV=development
-
 # Base de données
-MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/africa-export
+MONGODB_URI=mongodb://localhost:27017/africa-export
 
 # JWT
-JWT_SECRET=votre_secret_jwt_tres_securise_et_long
-JWT_EXPIRES_IN=7d
+JWT_SECRET=votre_secret_jwt_tres_securise
+JWT_EXPIRE=7d
 
-# Cloudinary (Images)
-CLOUDINARY_CLOUD_NAME=votre_cloud_name
-CLOUDINARY_API_KEY=votre_api_key
-CLOUDINARY_API_SECRET=votre_api_secret
+# Port
+PORT=5000
 
-# Email (Nodemailer)
+# Email (optionnel)
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
 EMAIL_USER=votre_email@gmail.com
 EMAIL_PASS=votre_mot_de_passe_app
-EMAIL_FROM=Africa Export Platform <noreply@africa-export.com>
 
-# Paiements
-CINETPAY_API_KEY=votre_api_key_cinetpay
-CINETPAY_SITE_ID=votre_site_id
-
-# URLs
+# Frontend URL
 FRONTEND_URL=http://localhost:3000
-BACKEND_URL=http://localhost:5000
 ```
 
-#### Frontend (.env)
-```env
-REACT_APP_API_URL=http://localhost:5000/api
-REACT_APP_CLOUDINARY_CLOUD_NAME=votre_cloud_name
-```
+### 2. Configuration MongoDB
 
-### 4. Lancer le développement
+Assurez-vous que MongoDB est en cours d'exécution :
+
 ```bash
+# Démarrer MongoDB (Linux/Mac)
+sudo systemctl start mongod
+
+# Démarrer MongoDB (Windows)
+net start MongoDB
+```
+
+### 3. Données initiales
+
+Le système créera automatiquement les comptes par défaut au premier démarrage :
+
+- **Admin** : `admin@africa-export.com` / `Admin123!`
+- **Vendeur** : `vendeur@africa-export.com` / `Vendeur123!`
+- **Acheteur** : `acheteur@africa-export.com` / `User123!`
+
+## 🚀 Lancement
+
+### Développement
+
+#### Terminal 1 - Backend
+```bash
+cd backend
 npm run dev
 ```
 
-Le frontend sera accessible sur `http://localhost:3000`
-Le backend sera accessible sur `http://localhost:5000`
-La documentation API sera accessible sur `http://localhost:5000/api-docs`
-
-## 🏗️ Structure du Projet
-
-```
-africa-export-platform/
-├── frontend/                 # Application React
-│   ├── public/
-│   ├── src/
-│   │   ├── components/      # Composants réutilisables
-│   │   │   ├── auth/       # Composants d'authentification
-│   │   │   ├── common/     # Composants communs
-│   │   │   ├── layout/     # Header, Footer
-│   │   │   └── products/   # Composants produits
-│   │   ├── pages/          # Pages de l'application
-│   │   │   ├── auth/       # Pages d'authentification
-│   │   │   ├── user/       # Pages utilisateur
-│   │   │   ├── seller/     # Pages vendeur
-│   │   │   └── admin/      # Pages admin
-│   │   ├── redux/          # Gestion d'état Redux
-│   │   │   └── slices/     # Slices Redux
-│   │   ├── services/       # Services API
-│   │   ├── hooks/          # Hooks personnalisés
-│   │   └── utils/          # Utilitaires
-│   └── package.json
-├── backend/                 # API Node.js/Express
-│   ├── controllers/        # Contrôleurs
-│   ├── models/            # Modèles Mongoose
-│   ├── routes/            # Routes API
-│   ├── middleware/        # Middleware personnalisé
-│   ├── utils/             # Utilitaires
-│   └── package.json
-├── docs/                  # Documentation
-├── package.json
-└── README.md
-```
-
-## 🔐 Sécurité
-
-- **Authentification JWT** avec expiration automatique
-- **Chiffrement des mots de passe** avec bcrypt (12 rounds)
-- **Validation des données** côté client et serveur
-- **Protection CORS** configurée
-- **Rate limiting** pour prévenir les attaques
-- **Protection XSS/CSRF** avec Helmet
-- **Validation des fichiers** uploadés
-- **Sanitisation des données** utilisateur
-
-## 🌐 API Documentation
-
-L'API REST est documentée avec Swagger et accessible sur `/api-docs` en mode développement.
-
-### Endpoints Principaux
-
-#### Authentification
-- `POST /api/auth/register` - Inscription
-- `POST /api/auth/login` - Connexion
-- `POST /api/auth/forgot-password` - Mot de passe oublié
-- `POST /api/auth/reset-password` - Réinitialisation mot de passe
-- `GET /api/auth/profile` - Profil utilisateur
-- `PUT /api/auth/profile` - Mise à jour profil
-
-#### Produits
-- `GET /api/products` - Liste des produits (avec filtres)
-- `GET /api/products/:id` - Détails d'un produit
-- `GET /api/products/featured` - Produits en vedette
-- `GET /api/products/categories` - Catégories disponibles
-- `POST /api/products` - Créer un produit (vendeur)
-- `PUT /api/products/:id` - Modifier un produit (vendeur)
-- `DELETE /api/products/:id` - Supprimer un produit (vendeur)
-
-#### Commandes
-- `GET /api/orders` - Commandes de l'utilisateur
-- `GET /api/orders/:id` - Détails d'une commande
-- `POST /api/orders` - Créer une commande
-- `PUT /api/orders/:id/status` - Mettre à jour le statut
-
-#### Paiements
-- `POST /api/payments/initiate` - Initier un paiement
-- `POST /api/payments/cinetpay/callback` - Callback CinetPay
-- `GET /api/payments/verify/:id` - Vérifier un paiement
-
-## 🚀 Déploiement
-
-### Frontend (Vercel/Netlify)
+#### Terminal 2 - Frontend
 ```bash
 cd frontend
-npm run build
+npm start
 ```
 
-### Backend (Render/Heroku)
+### Production
+
+#### Backend
 ```bash
 cd backend
 npm start
 ```
 
-### Variables d'environnement de production
-- Configurer toutes les variables d'environnement
-- Utiliser des secrets sécurisés
-- Configurer les domaines autorisés en CORS
-- Activer HTTPS
+#### Frontend
+```bash
+cd frontend
+npm run build
+npm install -g serve
+serve -s build
+```
 
-## 📊 Fonctionnalités Avancées
+## 💻 Utilisation
 
-### Système de Notifications
-- Notifications en temps réel
-- Emails transactionnels
-- Notifications push (optionnel)
+### Accès à l'application
 
-### Système de Messagerie
-- Chat en temps réel entre acheteurs et vendeurs
-- Notifications de nouveaux messages
-- Historique des conversations
+1. **Frontend** : http://localhost:3000
+2. **Backend API** : http://localhost:5000
+3. **Documentation API** : http://localhost:5000/api-docs
 
-### Système de Reviews
-- Avis et notes sur les produits
-- Modération des avis
-- Statistiques de satisfaction
+### Comptes de test
 
-### Système de Favoris
-- Liste de souhaits
-- Produits favoris
-- Recommandations personnalisées
+| Rôle | Email | Mot de passe | Description |
+|------|-------|--------------|-------------|
+| Admin | admin@africa-export.com | Admin123! | Accès complet à l'administration |
+| Vendeur | vendeur@africa-export.com | Vendeur123! | Peut créer et gérer des produits |
+| Acheteur | acheteur@africa-export.com | User123! | Peut acheter des produits |
+
+### Workflow principal
+
+1. **Inscription** d'un nouveau compte
+2. **Vérification** de l'email (simulée)
+3. **Connexion** à la plateforme
+4. **Navigation** selon le rôle :
+   - **Acheteur** : Parcourir et acheter des produits
+   - **Vendeur** : Créer et gérer un catalogue
+   - **Admin** : Superviser la plateforme
+
+## 📚 API Documentation
+
+### Endpoints principaux
+
+#### Authentification
+- `POST /api/auth/register` - Inscription
+- `POST /api/auth/login` - Connexion
+- `POST /api/auth/logout` - Déconnexion
+- `POST /api/auth/forgot-password` - Mot de passe oublié
+- `POST /api/auth/reset-password/:token` - Réinitialisation
+
+#### Produits
+- `GET /api/products` - Liste des produits
+- `GET /api/products/:id` - Détail d'un produit
+- `POST /api/products` - Créer un produit (vendeur)
+- `PUT /api/products/:id` - Modifier un produit
+- `DELETE /api/products/:id` - Supprimer un produit
+
+#### Commandes
+- `GET /api/orders` - Liste des commandes
+- `POST /api/orders` - Créer une commande
+- `GET /api/orders/:id` - Détail d'une commande
+- `PUT /api/orders/:id/status` - Mettre à jour le statut
+
+#### Administration
+- `GET /api/admin/dashboard` - Statistiques admin
+- `GET /api/admin/users` - Gestion des utilisateurs
+- `GET /api/admin/products` - Gestion des produits
+- `GET /api/admin/orders` - Gestion des commandes
+
+### Authentification
+
+Tous les endpoints protégés nécessitent un token JWT dans l'en-tête :
+
+```javascript
+Authorization: Bearer <votre_token_jwt>
+```
+
+## 📁 Structure du projet
+
+```
+africa-export-marketplace/
+├── backend/
+│   ├── controllers/          # Contrôleurs API
+│   │   ├── authController.js
+│   │   ├── adminController.js
+│   │   ├── productController.js
+│   │   ├── orderController.js
+│   │   └── userController.js
+│   ├── models/              # Modèles Mongoose
+│   │   ├── User.js
+│   │   ├── Product.js
+│   │   └── Order.js
+│   ├── routes/              # Routes API
+│   │   ├── auth.js
+│   │   ├── admin.js
+│   │   ├── products.js
+│   │   ├── orders.js
+│   │   └── users.js
+│   ├── middleware/          # Middlewares
+│   │   ├── auth.js
+│   │   ├── validation.js
+│   │   └── errorHandler.js
+│   ├── services/            # Services métier
+│   ├── utils/               # Utilitaires
+│   ├── scripts/             # Scripts de maintenance
+│   ├── server.js            # Point d'entrée
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── components/      # Composants réutilisables
+│   │   │   ├── layout/
+│   │   │   ├── forms/
+│   │   │   └── navigation/
+│   │   ├── pages/           # Pages de l'application
+│   │   │   ├── auth/
+│   │   │   ├── admin/
+│   │   │   ├── seller/
+│   │   │   └── buyer/
+│   │   ├── services/        # Services API
+│   │   ├── store/           # Store Redux
+│   │   ├── hooks/           # Hooks personnalisés
+│   │   ├── utils/           # Utilitaires
+│   │   ├── App.js           # Composant principal
+│   │   └── index.js         # Point d'entrée
+│   ├── public/              # Fichiers statiques
+│   └── package.json
+├── docs/                    # Documentation
+├── tests/                   # Tests
+└── README.md
+```
+
+## 🧪 Tests
+
+### Tests backend
+```bash
+cd backend
+npm test
+```
+
+### Tests frontend
+```bash
+cd frontend
+npm test
+```
+
+### Tests d'intégration
+```bash
+npm run test:integration
+```
+
+## 🚀 Déploiement
+
+### Docker
+
+```bash
+# Construire les images
+docker-compose build
+
+# Démarrer les services
+docker-compose up -d
+```
+
+### Heroku
+
+```bash
+# Backend
+cd backend
+heroku create africa-export-backend
+git subtree push --prefix backend heroku main
+
+# Frontend
+cd frontend
+heroku create africa-export-frontend
+git subtree push --prefix frontend heroku main
+```
+
+### VPS/Cloud
+
+1. **Préparer le serveur**
+```bash
+# Installer Node.js, MongoDB, Nginx
+sudo apt update
+sudo apt install nodejs npm mongodb nginx
+
+# Cloner le projet
+git clone <repository>
+cd africa-export-marketplace
+```
+
+2. **Configurer Nginx**
+```nginx
+server {
+    listen 80;
+    server_name votre-domaine.com;
+    
+    location /api {
+        proxy_pass http://localhost:5000;
+    }
+    
+    location / {
+        proxy_pass http://localhost:3000;
+    }
+}
+```
+
+3. **Démarrer avec PM2**
+```bash
+npm install -g pm2
+
+# Backend
+cd backend
+pm2 start server.js --name "africa-export-backend"
+
+# Frontend
+cd frontend
+npm run build
+pm2 serve build 3000 --name "africa-export-frontend"
+```
 
 ## 🤝 Contribution
 
-1. Fork le projet
-2. Créer une branche feature (`git checkout -b feature/AmazingFeature`)
-3. Commit les changements (`git commit -m 'Add some AmazingFeature'`)
-4. Push vers la branche (`git push origin feature/AmazingFeature`)
-5. Ouvrir une Pull Request
+1. **Fork** le projet
+2. **Créer** une branche feature (`git checkout -b feature/nouvelle-fonctionnalite`)
+3. **Commit** les changements (`git commit -m 'Ajouter nouvelle fonctionnalité'`)
+4. **Push** vers la branche (`git push origin feature/nouvelle-fonctionnalite`)
+5. **Ouvrir** une Pull Request
 
-## 📞 Support
+### Guidelines de contribution
 
-Pour toute question ou support technique :
-- Email: support@africa-export.com
-- Téléphone: +221 XX XXX XX XX
-- Documentation: `/api-docs`
+- Suivre les conventions de nommage
+- Ajouter des tests pour les nouvelles fonctionnalités
+- Documenter le code
+- Respecter la structure existante
+
+## 🆘 Support
+
+### Documentation
+- [Documentation API](http://localhost:5000/api-docs)
+- [Guide utilisateur](docs/user-guide.md)
+- [Guide développeur](docs/developer-guide.md)
+
+### Contact
+- **Email** : support@africa-export.com
+- **Issues** : [GitHub Issues](https://github.com/votre-repo/issues)
+
+### FAQ
+
+**Q: Comment réinitialiser les mots de passe ?**
+R: Utilisez la fonctionnalité "Mot de passe oublié" ou contactez l'administrateur.
+
+**Q: Comment ajouter de nouvelles catégories de produits ?**
+R: Les catégories sont définies dans le modèle Product. Contactez un développeur.
+
+**Q: Comment configurer les paiements ?**
+R: Intégrez un service de paiement (Stripe, PayPal, etc.) dans les contrôleurs de commande.
 
 ## 📄 Licence
 
-Ce projet est sous licence MIT. Voir le fichier `LICENSE` pour plus de détails.
+Ce projet est sous licence MIT. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
+
+## 🙏 Remerciements
+
+- **React.js** pour le framework frontend
+- **Express.js** pour le framework backend
+- **MongoDB** pour la base de données
+- **Tailwind CSS** pour le design
+- **Communauté open source** pour les packages utilisés
 
 ---
 
-**Développé avec ❤️ pour l'Afrique de l'Ouest**
+**Développé avec ❤️ pour l'Afrique**
 
-*Cette plateforme vise à connecter les producteurs locaux d'Afrique de l'Ouest avec les marchés internationaux, facilitant ainsi le commerce des produits agricoles traditionnels et contribuant au développement économique de la région.* 
+*Africa Export - Connecter l'Afrique au monde* 🌍

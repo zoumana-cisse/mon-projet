@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Auth</title>
+</head>
+<body>
+    <h1>Test Authentification</h1>
+    
+    <div id="result"></div>
+    
+    <button onclick="checkAuth()">Vérifier Auth</button>
+    <button onclick="clearAuth()">Vider Auth</button>
+    
+    <script>
+        function checkAuth() {
+            const authData = localStorage.getItem('auth');
+            const result = document.getElementById('result');
+            
+            if (authData) {
+                try {
+                    const parsed = JSON.parse(authData);
+                    result.innerHTML = `
+                        <h3>Données d'authentification:</h3>
+                        <pre>${JSON.stringify(parsed, null, 2)}</pre>
+                    `;
+                } catch (e) {
+                    result.innerHTML = `<p style="color: red;">Erreur parsing: ${e.message}</p>`;
+                }
+            } else {
+                result.innerHTML = `<p style="color: orange;">Aucune donnée d'authentification trouvée</p>`;
+            }
+        }
+        
+        function clearAuth() {
+            localStorage.removeItem('auth');
+            localStorage.removeItem('token');
+            sessionStorage.clear();
+            alert('Auth vidée !');
+            checkAuth();
+        }
+        
+        // Vérifier au chargement
+        checkAuth();
+    </script>
+</body>
+</html>

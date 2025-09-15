@@ -1,7 +1,7 @@
 const Message = require('./models/Message');
 const Conversation = require('./models/Conversation');
 
-module.exports = function(io) {
+module.exports = function (io) {
   io.on('connection', (socket) => {
     console.log('A user connected with socket ID:', socket.id);
 
@@ -16,10 +16,10 @@ module.exports = function(io) {
         const { sender, recipient, content } = data;
 
         // Find or create a conversation
-        let conversation = await Conversation.findOneAndUpdate(
+        const conversation = await Conversation.findOneAndUpdate(
           { participants: { $all: [sender, recipient] } },
           { $setOnInsert: { participants: [sender, recipient] } },
-          { new: true, upsert: true }
+          { new: true, upsert: true },
         );
 
         // Create a new message
@@ -27,7 +27,7 @@ module.exports = function(io) {
           conversation: conversation._id,
           sender,
           recipient,
-          content
+          content,
         });
 
         await message.save();
@@ -39,8 +39,7 @@ module.exports = function(io) {
         // Emit the message to the recipient's room
         io.to(recipient).emit('receiveMessage', message);
         // also send to sender for UI update
-        io.to(sender).emit('receiveMessage', message); 
-
+        io.to(sender).emit('receiveMessage', message);
       } catch (error) {
         console.error('Error sending message:', error);
         socket.emit('error', { message: 'Failed to send message' });

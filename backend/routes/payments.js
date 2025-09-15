@@ -1,39 +1,18 @@
 const express = require('express');
 const router = express.Router();
-const { body, param } = require('express-validator');
-const paymentController = require('../controllers/paymentController');
 const { auth } = require('../middleware/auth');
-const { validateRequest } = require('../middleware/validation');
+const paymentController = require('../controllers/paymentController');
 
-// Validation schemas
-const initiatePaymentValidation = [
-  body('orderId')
-    .isMongoId()
-    .withMessage('ID de commande invalide'),
-  body('paymentMethod')
-    .isIn(['cinetpay', 'paypal', 'bank_transfer', 'stripe', 'orange_money', 'mtn_mobile_money', 'wave'])
-    .withMessage('Méthode de paiement invalide'),
-  validateRequest
-];
+// Créer un paiement
+router.post('/', auth, paymentController.createPayment);
 
-const transactionIdValidation = [
-  param('transactionId')
-    .notEmpty()
-    
-    .withMessage('ID de transaction requis'),
-  validateRequest
-];
+// Obtenir le statut d'un paiement
+router.get('/:paymentId', auth, paymentController.getPaymentStatus);
 
-// Routes protégées
-router.post('/initiate', auth, initiatePaymentValidation, paymentController.initiatePayment);
-router.get('/verify/:transactionId', auth, transactionIdValidation, paymentController.verifyPayment);
+// Obtenir l'historique des paiements de l'utilisateur
+router.get('/', auth, paymentController.getUserPayments);
 
-// Stripe routes
-router.post('/stripe/checkout', auth, paymentController.initiateCardPayment);
-router.post('/stripe/webhook', express.raw({type: 'application/json'}), paymentController.stripeWebhook); // Stripe webhook needs raw body
-
-// Routes publiques (callbacks)
-router.post('/cinetpay/callback', paymentController.cinetPayCallback);
+// Confirmer un paiement
+router.post('/:paymentId/confirm', auth, paymentController.confirmPayment);
 
 module.exports = router;
- 

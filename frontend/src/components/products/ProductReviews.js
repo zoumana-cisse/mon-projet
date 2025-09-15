@@ -1,145 +1,111 @@
 import React, { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { createProductReview } from '../../redux/slices/productSlice';
-import { toast } from 'react-hot-toast';
-import { FaStar } from 'react-icons/fa';
+import { FaStar, FaUser } from 'react-icons/fa';
 
 const ProductReviews = ({ productId }) => {
-  const dispatch = useDispatch();
-  const { user } = useSelector((state) => state.auth);
-  const { currentProduct, reviewLoading, reviewError } = useSelector((state) => state.product);
-  const [rating, setRating] = useState(0);
-  const [comment, setComment] = useState('');
-
-  const submitHandler = (e) => {
-    e.preventDefault();
-    if (rating === 0) {
-      toast.error('Veuillez sélectionner une note');
-      return;
+  const [reviews] = useState([
+    {
+      id: 1,
+      userName: 'Marie Diallo',
+      rating: 5,
+      comment: 'Excellent produit ! Très bonne qualité et livraison rapide.',
+      date: '2024-01-15',
+      verified: true
+    },
+    {
+      id: 2,
+      userName: 'Amadou Bah',
+      rating: 4,
+      comment: 'Bon produit, conforme à la description. Je recommande.',
+      date: '2024-01-10',
+      verified: true
+    },
+    {
+      id: 3,
+      userName: 'Fatou Camara',
+      rating: 5,
+      comment: 'Parfait ! Exactement ce que je cherchais.',
+      date: '2024-01-08',
+      verified: false
     }
-    if (!comment.trim()) {
-      toast.error('Veuillez ajouter un commentaire');
-      return;
-    }
-    
-    dispatch(createProductReview({ 
-      productId, 
-      review: { rating: parseInt(rating), comment: comment.trim() } 
-    }));
-    
-    setRating(0);
-    setComment('');
-  };
+  ]);
 
-  // Utiliser les données du produit actuel ou des props
-  const product = currentProduct || { reviews: [] };
+  const averageRating = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
 
   return (
-    <div className="mt-16">
-      <div className="bg-white rounded-lg shadow-sm p-8">
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">Avis des clients</h2>
-        
-        {product.reviews && product.reviews.length > 0 ? (
-          <div className="space-y-6">
-            {product.reviews.map((review) => (
-              <div key={review._id} className="border-b border-gray-200 pb-6 last:border-b-0">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center space-x-2">
-                    <span className="font-semibold text-gray-900">
-                      {review.user?.firstName} {review.user?.lastName}
+    <div className="bg-white rounded-lg shadow-sm p-8">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-2xl font-bold text-gray-900">Avis clients</h2>
+        <div className="flex items-center space-x-2">
+          <div className="flex items-center">
+            {[...Array(5)].map((_, i) => (
+              <FaStar
+                key={i}
+                className={`w-5 h-5 ${
+                  i < Math.round(averageRating) ? 'text-yellow-400' : 'text-gray-300'
+                }`}
+              />
+            ))}
+          </div>
+          <span className="text-lg font-semibold text-gray-900">
+            {averageRating.toFixed(1)}
+          </span>
+          <span className="text-gray-600">({reviews.length} avis)</span>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        {reviews.map((review) => (
+          <div key={review.id} className="border-b border-gray-100 pb-6 last:border-b-0">
+            <div className="flex items-start space-x-4">
+              <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
+                <FaUser className="w-5 h-5 text-gray-500" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center space-x-2 mb-2">
+                  <h4 className="font-medium text-gray-900">{review.userName}</h4>
+                  {review.verified && (
+                    <span className="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded">
+                      Achat vérifié
                     </span>
-                    <div className="flex items-center">
-                      {[...Array(5)].map((_, i) => (
-                        <FaStar
-                          key={i}
-                          className={`w-4 h-4 ${
-                            i < review.rating ? 'text-yellow-400' : 'text-gray-300'
-                          }`}
-                        />
-                      ))}
-                    </div>
+                  )}
+                </div>
+                <div className="flex items-center space-x-2 mb-2">
+                  <div className="flex items-center">
+                    {[...Array(5)].map((_, i) => (
+                      <FaStar
+                        key={i}
+                        className={`w-4 h-4 ${
+                          i < review.rating ? 'text-yellow-400' : 'text-gray-300'
+                        }`}
+                      />
+                    ))}
                   </div>
                   <span className="text-sm text-gray-500">
-                    {new Date(review.createdAt).toLocaleDateString('fr-FR')}
+                    {new Date(review.date).toLocaleDateString('fr-FR')}
                   </span>
                 </div>
                 <p className="text-gray-700">{review.comment}</p>
               </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-gray-600">Aucun avis pour le moment. Soyez le premier à donner votre avis !</p>
-        )}
-
-        {/* Formulaire d'avis */}
-        <div className="mt-8 pt-6 border-t border-gray-200">
-          <h3 className="text-xl font-semibold text-gray-900 mb-4">Écrire un avis</h3>
-          
-          {user ? (
-            <form onSubmit={submitHandler} className="space-y-4">
-              <div>
-                <label htmlFor="rating" className="block text-sm font-medium text-gray-700 mb-2">
-                  Note *
-                </label>
-                <select
-                  id="rating"
-                  value={rating}
-                  onChange={(e) => setRating(parseInt(e.target.value))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                  required
-                >
-                  <option value="0">Sélectionner une note...</option>
-                  <option value="1">1 - Mauvais</option>
-                  <option value="2">2 - Passable</option>
-                  <option value="3">3 - Bon</option>
-                  <option value="4">4 - Très bon</option>
-                  <option value="5">5 - Excellent</option>
-                </select>
-              </div>
-              
-              <div>
-                <label htmlFor="comment" className="block text-sm font-medium text-gray-700 mb-2">
-                  Commentaire *
-                </label>
-                <textarea
-                  id="comment"
-                  rows="4"
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                  placeholder="Partagez votre expérience avec ce produit..."
-                  required
-                ></textarea>
-              </div>
-              
-              {reviewError && (
-                <div className="text-red-600 text-sm">
-                  {reviewError}
-                </div>
-              )}
-              
-              <button
-                type="submit"
-                disabled={reviewLoading}
-                className="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {reviewLoading ? 'Envoi en cours...' : 'Soumettre l\'avis'}
-              </button>
-            </form>
-          ) : (
-            <div className="text-center py-6">
-              <p className="text-gray-600 mb-4">
-                Veuillez vous connecter pour écrire un avis.
-              </p>
-              <a
-                href="/login"
-                className="inline-flex items-center px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
-              >
-                Se connecter
-              </a>
             </div>
-          )}
-        </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-8 pt-6 border-t">
+        <button 
+          onClick={() => {
+            // Simuler l'ouverture d'un modal d'avis
+            const rating = prompt('Notez ce produit de 1 à 5 étoiles:');
+            const comment = prompt('Votre commentaire:');
+            
+            if (rating && comment) {
+              alert(`Merci pour votre avis ! Note: ${rating}/5\nCommentaire: ${comment}`);
+            }
+          }}
+          className="w-full bg-green-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-green-700 transition-colors"
+        >
+          Laisser un avis
+        </button>
       </div>
     </div>
   );

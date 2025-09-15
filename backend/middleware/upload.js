@@ -7,9 +7,9 @@ const storage = multer.diskStorage({
     cb(null, 'uploads/');
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-  }
+    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1E9)}`;
+    cb(null, `${file.fieldname}-${uniqueSuffix}${path.extname(file.originalname)}`);
+  },
 });
 
 // Filtre pour les types de fichiers
@@ -24,12 +24,12 @@ const fileFilter = (req, file, cb) => {
 
 // Configuration de multer
 const upload = multer({
-  storage: storage,
-  fileFilter: fileFilter,
+  storage,
+  fileFilter,
   limits: {
     fileSize: 5 * 1024 * 1024, // 5MB max
-    files: 1 // 1 fichier max
-  }
+    files: 1, // 1 fichier max
+  },
 });
 
-module.exports = upload; 
+module.exports = upload;

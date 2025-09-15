@@ -1,35 +1,5 @@
 const mongoose = require('mongoose');
 
-/**
- * @swagger
- * components:
- *   schemas:
- *     Message:
- *       type: object
- *       properties:
- *         _id:
- *           type: string
- *           description: ID unique du message
- *         conversation:
- *           type: string
- *           description: ID de la conversation
- *         sender:
- *           $ref: '#/components/schemas/User'
- *         recipient:
- *           $ref: '#/components/schemas/User'
- *         content:
- *           type: string
- *           description: Contenu du message
- *         read:
- *           type: boolean
- *           description: Statut de lecture du message
- *         createdAt:
- *           type: string
- *           format: date-time
- *         updatedAt:
- *           type: string
- *           format: date-time
- */
 const messageSchema = new mongoose.Schema({
   conversation: {
     type: mongoose.Schema.Types.ObjectId,
@@ -49,16 +19,46 @@ const messageSchema = new mongoose.Schema({
   content: {
     type: String,
     required: true,
-    trim: true
+    maxlength: 1000
   },
-  read: {
+  messageType: {
+    type: String,
+    enum: ['text', 'image', 'file', 'order_update', 'system'],
+    default: 'text'
+  },
+  attachments: [{
+    filename: String,
+    originalName: String,
+    mimetype: String,
+    size: Number,
+    url: String
+  }],
+  isRead: {
     type: Boolean,
     default: false
+  },
+  readAt: Date,
+  isEdited: {
+    type: Boolean,
+    default: false
+  },
+  editedAt: Date,
+  replyTo: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Message'
+  },
+  metadata: {
+    orderId: mongoose.Schema.Types.ObjectId,
+    productId: mongoose.Schema.Types.ObjectId,
+    type: String
   }
 }, {
   timestamps: true
 });
 
+// Index pour les recherches
 messageSchema.index({ conversation: 1, createdAt: -1 });
+messageSchema.index({ sender: 1 });
+messageSchema.index({ recipient: 1, isRead: 1 });
 
 module.exports = mongoose.model('Message', messageSchema);

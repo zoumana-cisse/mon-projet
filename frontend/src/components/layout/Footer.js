@@ -22,8 +22,8 @@ const Footer = () => {
     support: [
       { name: 'Centre d\'aide', path: '/help-center' },
       { name: 'FAQ', path: '/faq' },
-      { name: 'Conditions d\'utilisation', path: '/terms-of-service' },
-      { name: 'Politique de confidentialité', path: '/privacy-policy' },
+      { name: 'Conditions d\'utilisation', path: '/terms' },
+      { name: 'Politique de confidentialité', path: '/privacy' },
     ],
     seller: [
       { name: 'Devenir vendeur', path: '/register?role=seller' },
@@ -200,6 +200,9 @@ const Footer = () => {
               </Link>
               <Link to="/cookies" className="text-gray-400 hover:text-white text-sm transition-colors duration-200">
                 Cookies
+              </Link>
+              <Link to="/payment-methods" className="text-gray-400 hover:text-white text-sm transition-colors duration-200">
+                Moyens de paiement
               </Link>
             </div>
           </div>

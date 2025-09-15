@@ -1,7 +1,8 @@
+const { validationResult } = require('express-validator');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const User = require('../models/User');
-const { validationResult } = require('express-validator');
+const NotificationService = require('../services/notificationService');
 
 /**
  * @swagger
@@ -58,14 +59,14 @@ const getUserOrders = async (req, res) => {
         page: Number(page),
         limit: Number(limit),
         total,
-        pages
-      }
+        pages,
+      },
     });
   } catch (error) {
     console.error('Erreur lors de la récupération des commandes:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération des commandes'
+      message: 'Erreur lors de la récupération des commandes',
     });
   }
 };
@@ -101,29 +102,29 @@ const getOrderById = async (req, res) => {
     if (!order) {
       return res.status(404).json({
         success: false,
-        message: 'Commande non trouvée'
+        message: 'Commande non trouvée',
       });
     }
 
     // Vérifier que l'utilisateur peut voir cette commande
-    if (order.user._id.toString() !== req.user.id && 
-        order.seller._id.toString() !== req.user.id && 
-        req.user.role !== 'admin') {
+    if (order.user._id.toString() !== req.user.id
+        && order.seller._id.toString() !== req.user.id
+        && req.user.role !== 'admin') {
       return res.status(403).json({
         success: false,
-        message: 'Vous n\'êtes pas autorisé à voir cette commande'
+        message: 'Vous n\'êtes pas autorisé à voir cette commande',
       });
     }
 
     res.json({
       success: true,
-      data: order
+      data: order,
     });
   } catch (error) {
     console.error('Erreur lors de la récupération de la commande:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération de la commande'
+      message: 'Erreur lors de la récupération de la commande',
     });
   }
 };
@@ -173,11 +174,13 @@ const createOrder = async (req, res) => {
     if (!errors.isEmpty()) {
       return res.status(400).json({
         success: false,
-        errors: errors.array()
+        errors: errors.array(),
       });
     }
 
-    const { items, shippingAddress, paymentMethod, notes } = req.body;
+    const {
+      items, shippingAddress, paymentMethod, notes,
+    } = req.body;
 
     // Vérifier que les produits existent et sont disponibles
     const orderItems = [];
@@ -186,18 +189,18 @@ const createOrder = async (req, res) => {
 
     for (const item of items) {
       const product = await Product.findById(item.product);
-      
+
       if (!product) {
         return res.status(400).json({
           success: false,
-          message: `Produit ${item.product} non trouvé`
+          message: `Produit ${item.product} non trouvé`,
         });
       }
 
       if (!product.isAvailable || product.stock < item.quantity) {
         return res.status(400).json({
           success: false,
-          message: `Stock insuffisant pour ${product.name}`
+          message: `Stock insuffisant pour ${product.name}`,
         });
       }
 
@@ -211,7 +214,7 @@ const createOrder = async (req, res) => {
         quantity: item.quantity,
         unitPrice: product.price,
         totalPrice: itemTotal,
-        unit: product.unit || 'unité'
+        unit: product.unit || 'unité',
       });
     }
 
@@ -219,7 +222,7 @@ const createOrder = async (req, res) => {
     if (sellerIds.size > 1) {
       return res.status(400).json({
         success: false,
-        message: 'Tous les produits doivent appartenir au même vendeur'
+        message: 'Tous les produits doivent appartenir au même vendeur',
       });
     }
 
@@ -237,9 +240,9 @@ const createOrder = async (req, res) => {
       totalAmount,
       commissionAmount, // Ajout de la commission
       shippingAddress,
-      paymentMethod: paymentMethod || 'cinetpay',
+      paymentMethod: paymentMethod || 'orange_money',
       notes,
-      status: 'pending'
+      status: 'pending',
     });
 
     await order.save();
@@ -247,7 +250,7 @@ const createOrder = async (req, res) => {
     // Mettre à jour le stock des produits
     for (const item of items) {
       await Product.findByIdAndUpdate(item.product, {
-        $inc: { stock: -item.quantity }
+        $inc: { stock: -item.quantity },
       });
     }
 
@@ -256,16 +259,52 @@ const createOrder = async (req, res) => {
       .populate('user', 'firstName lastName email')
       .populate('seller', 'firstName lastName company');
 
+    // Créer une notification automatique pour le vendeur
+    await NotificationService.createOrderNotification(
+      order._id,
+      req.user.id,
+      sellerId,
+      totalAmount,
+    );
+
+    // Notification Socket.io en temps réel pour le vendeur
+    const { io } = require('../server');
+    io.to(sellerId).emit('newOrder', {
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      totalAmount: order.totalAmount,
+      currency: order.currency,
+    });
+
+    // Notification Socket.io en temps réel pour l'admin
+    io.to('admin').emit('newOrder', {
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      totalAmount: order.totalAmount,
+      currency: order.currency,
+    });
+
+    // Notification en base de données pour l'admin
+    const adminUser = await User.findOne({ role: 'admin' });
+    if (adminUser) {
+      await NotificationService.createOrderNotification(
+        order._id,
+        req.user.id,
+        adminUser._id,
+        totalAmount,
+      );
+    }
+
     res.status(201).json({
       success: true,
       message: 'Commande créée avec succès',
-      data: populatedOrder
+      data: populatedOrder,
     });
   } catch (error) {
     console.error('Erreur lors de la création de la commande:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la création de la commande'
+      message: 'Erreur lors de la création de la commande',
     });
   }
 };
@@ -315,7 +354,7 @@ const updateOrderStatus = async (req, res) => {
     if (!order) {
       return res.status(404).json({
         success: false,
-        message: 'Commande non trouvée'
+        message: 'Commande non trouvée',
       });
     }
 
@@ -333,17 +372,27 @@ const updateOrderStatus = async (req, res) => {
       } else {
         return res.status(403).json({
           success: false,
-          message: 'Vous ne pouvez que annuler votre commande'
+          message: 'Vous ne pouvez que annuler votre commande',
         });
       }
     } else {
       return res.status(403).json({
         success: false,
-        message: 'Vous n\'êtes pas autorisé à modifier cette commande'
+        message: 'Vous n\'êtes pas autorisé à modifier cette commande',
       });
     }
 
     await order.save();
+
+    // Créer une notification de changement de statut pour l'acheteur
+    const sellerId = order.items[0].seller;
+    await NotificationService.createStatusNotification(
+      order._id,
+      sellerId,
+      order.user,
+      status,
+      order.orderNumber,
+    );
 
     const updatedOrder = await Order.findById(req.params.id)
       .populate('items.product', 'name images price')
@@ -353,13 +402,13 @@ const updateOrderStatus = async (req, res) => {
     res.json({
       success: true,
       message: 'Statut de la commande mis à jour avec succès',
-      data: updatedOrder
+      data: updatedOrder,
     });
   } catch (error) {
     console.error('Erreur lors de la mise à jour du statut:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la mise à jour du statut'
+      message: 'Erreur lors de la mise à jour du statut',
     });
   }
 };
@@ -416,14 +465,14 @@ const getSellerOrders = async (req, res) => {
         page: Number(page),
         limit: Number(limit),
         total,
-        pages
-      }
+        pages,
+      },
     });
   } catch (error) {
     console.error('Erreur lors de la récupération des commandes du vendeur:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération des commandes du vendeur'
+      message: 'Erreur lors de la récupération des commandes du vendeur',
     });
   }
 };
@@ -442,7 +491,9 @@ const getSellerOrders = async (req, res) => {
  */
 const getAllOrders = async (req, res) => {
   try {
-    const { page = 1, limit = 20, status, seller, user } = req.query;
+    const {
+      page = 1, limit = 20, status, seller, user,
+    } = req.query;
     const skip = (page - 1) * limit;
 
     const filter = {};
@@ -468,14 +519,14 @@ const getAllOrders = async (req, res) => {
         page: Number(page),
         limit: Number(limit),
         total,
-        pages
-      }
+        pages,
+      },
     });
   } catch (error) {
     console.error('Erreur lors de la récupération de toutes les commandes:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération de toutes les commandes'
+      message: 'Erreur lors de la récupération de toutes les commandes',
     });
   }
 };
@@ -520,21 +571,21 @@ const processPayment = async (req, res) => {
     if (!order) {
       return res.status(404).json({
         success: false,
-        message: 'Commande non trouvée'
+        message: 'Commande non trouvée',
       });
     }
 
     if (order.user.toString() !== req.user.id) {
       return res.status(403).json({
         success: false,
-        message: 'Vous n\'êtes pas autorisé à payer cette commande'
+        message: 'Vous n\'êtes pas autorisé à payer cette commande',
       });
     }
 
     if (order.status !== 'pending') {
       return res.status(400).json({
         success: false,
-        message: 'Cette commande ne peut plus être payée'
+        message: 'Cette commande ne peut plus être payée',
       });
     }
 
@@ -556,13 +607,13 @@ const processPayment = async (req, res) => {
     res.json({
       success: true,
       message: 'Paiement traité avec succès',
-      data: updatedOrder
+      data: updatedOrder,
     });
   } catch (error) {
     console.error('Erreur lors du traitement du paiement:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors du traitement du paiement'
+      message: 'Erreur lors du traitement du paiement',
     });
   }
 };
@@ -574,5 +625,5 @@ module.exports = {
   updateOrderStatus,
   getSellerOrders,
   getAllOrders,
-  processPayment
-}; 
+  processPayment,
+};

@@ -22,12 +22,15 @@ const LoginPage = () => {
   const from = location.state?.from?.pathname || '/dashboard';
 
   const onSubmit = async (data) => {
+    console.log('🔍 Tentative de connexion avec:', data);
     setIsLoading(true);
     try {
-      await dispatch(login(data)).unwrap();
+      const result = await dispatch(login(data)).unwrap();
+      console.log('✅ Résultat de connexion:', result);
       toast.success('Connexion réussie !');
       navigate(from, { replace: true });
     } catch (error) {
+      console.error('❌ Erreur de connexion:', error);
       toast.error(error.message || 'Erreur lors de la connexion');
     } finally {
       setIsLoading(false);
@@ -187,4 +190,4 @@ const LoginPage = () => {
   );
 };
 
-export default LoginPage; 
+export default LoginPage;

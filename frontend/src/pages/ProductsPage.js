@@ -17,17 +17,27 @@ const ProductsPage = () => {
     sortOrder: searchParams.get('sortOrder') || 'desc'
   });
 
+  // Combiner les produits de l'API et du localStorage
+  const [localProducts, setLocalProducts] = React.useState([]);
+  
+  React.useEffect(() => {
+    const savedProducts = JSON.parse(localStorage.getItem('sellerProducts') || '[]');
+    setLocalProducts(savedProducts);
+  }, []);
+
   const { data: productsData, isLoading, error } = useQuery(
     ['products', filters],
-    () => productService.getProducts(filters),
+    () => productService.getAllProducts(filters),
     {
       keepPreviousData: true,
       staleTime: 5 * 60 * 1000
     }
   );
 
-  const products = productsData?.data?.data || [];
-  const pagination = productsData?.data?.pagination;
+  const apiProducts = productsData?.data || [];
+  const products = [...apiProducts, ...localProducts];
+  const pagination = productsData?.pagination;
+
 
   const categories = [
     { value: '', label: 'Toutes les catégories' },

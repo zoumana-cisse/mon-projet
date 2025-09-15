@@ -5,8 +5,8 @@ const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
     user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  }
+    pass: process.env.EMAIL_PASS,
+  },
 });
 
 // Templates d'emails
@@ -52,7 +52,7 @@ const emailTemplates = {
         </div>
       </body>
       </html>
-    `
+    `,
   }),
 
   passwordReset: (data) => ({
@@ -97,7 +97,7 @@ const emailTemplates = {
         </div>
       </body>
       </html>
-    `
+    `,
   }),
 
   orderConfirmation: (data) => ({
@@ -142,7 +142,7 @@ const emailTemplates = {
         </div>
       </body>
       </html>
-    `
+    `,
   }),
 
   orderStatusUpdate: (data) => ({
@@ -186,7 +186,7 @@ const emailTemplates = {
         </div>
       </body>
       </html>
-    `
+    `,
   }),
 
   contactForm: (data) => ({
@@ -230,8 +230,8 @@ const emailTemplates = {
         </div>
       </body>
       </html>
-    `
-  })
+    `,
+  }),
 };
 
 /**
@@ -252,7 +252,7 @@ const sendEmail = async (options) => {
     } else if (options.html) {
       emailContent = {
         subject: options.subject,
-        html: options.html
+        html: options.html,
       };
     } else {
       throw new Error('Template ou HTML requis');
@@ -262,13 +262,12 @@ const sendEmail = async (options) => {
       from: `"Africa Export Platform" <${process.env.EMAIL_USER}>`,
       to: options.to,
       subject: emailContent.subject,
-      html: emailContent.html
+      html: emailContent.html,
     };
 
     const info = await transporter.sendMail(mailOptions);
     console.log('Email envoyé:', info.messageId);
     return info;
-
   } catch (error) {
     console.error('Erreur lors de l\'envoi d\'email:', error);
     throw error;
@@ -280,65 +279,55 @@ const sendEmail = async (options) => {
  * @param {string} to - Email du destinataire
  * @param {Object} data - Données pour le template
  */
-const sendVerificationEmail = async (to, data) => {
-  return await sendEmail({
-    to,
-    template: 'emailVerification',
-    data
-  });
-};
+const sendVerificationEmail = async (to, data) => await sendEmail({
+  to,
+  template: 'emailVerification',
+  data,
+});
 
 /**
  * Envoyer un email de réinitialisation de mot de passe
  * @param {string} to - Email du destinataire
  * @param {Object} data - Données pour le template
  */
-const sendPasswordResetEmail = async (to, data) => {
-  return await sendEmail({
-    to,
-    template: 'passwordReset',
-    data
-  });
-};
+const sendPasswordResetEmail = async (to, data) => await sendEmail({
+  to,
+  template: 'passwordReset',
+  data,
+});
 
 /**
  * Envoyer un email de confirmation de commande
  * @param {string} to - Email du destinataire
  * @param {Object} data - Données pour le template
  */
-const sendOrderConfirmationEmail = async (to, data) => {
-  return await sendEmail({
-    to,
-    template: 'orderConfirmation',
-    data
-  });
-};
+const sendOrderConfirmationEmail = async (to, data) => await sendEmail({
+  to,
+  template: 'orderConfirmation',
+  data,
+});
 
 /**
  * Envoyer un email de mise à jour de statut de commande
  * @param {string} to - Email du destinataire
  * @param {Object} data - Données pour le template
  */
-const sendOrderStatusUpdateEmail = async (to, data) => {
-  return await sendEmail({
-    to,
-    template: 'orderStatusUpdate',
-    data
-  });
-};
+const sendOrderStatusUpdateEmail = async (to, data) => await sendEmail({
+  to,
+  template: 'orderStatusUpdate',
+  data,
+});
 
 /**
  * Envoyer un email de contact
  * @param {string} to - Email du destinataire
  * @param {Object} data - Données pour le template
  */
-const sendContactEmail = async (to, data) => {
-  return await sendEmail({
-    to,
-    template: 'contactForm',
-    data
-  });
-};
+const sendContactEmail = async (to, data) => await sendEmail({
+  to,
+  template: 'contactForm',
+  data,
+});
 
 module.exports = {
   sendEmail,
@@ -346,5 +335,5 @@ module.exports = {
   sendPasswordResetEmail,
   sendOrderConfirmationEmail,
   sendOrderStatusUpdateEmail,
-  sendContactEmail
-}; 
+  sendContactEmail,
+};

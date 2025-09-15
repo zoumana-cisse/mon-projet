@@ -20,7 +20,7 @@ const seedData = async () => {
 
     // Créer un utilisateur de test
     const hashedPassword = await bcrypt.hash('password123', 12);
-    
+
     const testUser = new User({
       firstName: 'Test',
       lastName: 'User',
@@ -29,7 +29,7 @@ const seedData = async () => {
       phone: '+221771234567',
       role: 'user',
       isVerified: true,
-      company: 'Test Company'
+      company: 'Test Company',
     });
 
     await testUser.save();
@@ -44,7 +44,7 @@ const seedData = async () => {
       phone: '+221779876543',
       role: 'seller',
       isVerified: true,
-      company: 'Test Seller Company'
+      company: 'Test Seller Company',
     });
 
     await testSeller.save();
@@ -65,7 +65,7 @@ const seedData = async () => {
         reviewCount: 12,
         isFeatured: true,
         seller: testSeller._id,
-        images: ['/images/product-placeholder.svg']
+        images: ['/images/product-placeholder.svg'],
       },
       {
         name: 'Riz Basmati',
@@ -80,7 +80,7 @@ const seedData = async () => {
         reviewCount: 8,
         isFeatured: true,
         seller: testSeller._id,
-        images: ['/images/product-placeholder.svg']
+        images: ['/images/product-placeholder.svg'],
       },
       {
         name: 'Fonio Blanc',
@@ -95,7 +95,7 @@ const seedData = async () => {
         reviewCount: 15,
         isFeatured: false,
         seller: testSeller._id,
-        images: ['/images/product-placeholder.svg']
+        images: ['/images/product-placeholder.svg'],
       },
       {
         name: 'Maïs Jaune',
@@ -110,7 +110,7 @@ const seedData = async () => {
         reviewCount: 6,
         isFeatured: false,
         seller: testSeller._id,
-        images: ['/images/product-placeholder.svg']
+        images: ['/images/product-placeholder.svg'],
       },
       {
         name: 'Millet',
@@ -125,8 +125,8 @@ const seedData = async () => {
         reviewCount: 9,
         isFeatured: false,
         seller: testSeller._id,
-        images: ['/images/product-placeholder.svg']
-      }
+        images: ['/images/product-placeholder.svg'],
+      },
     ];
 
     for (const productData of products) {
@@ -148,7 +148,6 @@ const seedData = async () => {
     console.log('👤 Utilisateur: test@example.com / password123');
     console.log('🏪 Vendeur: seller@example.com / password123');
     console.log('\n📦 Produits créés:', products.length);
-
   } catch (error) {
     console.error('❌ Erreur lors du seeding:', error);
   } finally {
@@ -159,13 +158,6 @@ const seedData = async () => {
 
 // Exécuter le script
 seedData();
-
-
-
-
-
-
-
 
 
 

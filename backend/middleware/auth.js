@@ -1,5 +1,8 @@
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
+const Order = require('../models/Order');
+const Product = require('../models/Product');
 
 /**
  * Middleware d'authentification
@@ -9,11 +12,11 @@ const auth = async (req, res, next) => {
   try {
     // Récupérer le token depuis les headers
     const authHeader = req.header('Authorization');
-    
+
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({
         success: false,
-        message: 'Token d\'accès requis'
+        message: 'Token d\'accès requis',
       });
     }
 
@@ -23,28 +26,29 @@ const auth = async (req, res, next) => {
     if (!token || token.trim() === '') {
       return res.status(401).json({
         success: false,
-        message: 'Token invalide'
+        message: 'Token invalide',
       });
     }
 
     // Vérifier le token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    
-    // Vérifier que le token contient un userId
-    if (!decoded.userId) {
+
+    // Vérifier que le token contient un id
+    const userId = decoded.userId || decoded.id;
+    if (!userId) {
       return res.status(401).json({
         success: false,
-        message: 'Token invalide'
+        message: 'Token invalide',
       });
     }
-    
+
     // Récupérer l'utilisateur
-    const user = await User.findById(decoded.userId).select('-password');
-    
+    const user = await User.findById(userId).select('-password');
+
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: 'Token invalide'
+        message: 'Token invalide',
       });
     }
 
@@ -52,7 +56,7 @@ const auth = async (req, res, next) => {
     if (user.isDeleted) {
       return res.status(401).json({
         success: false,
-        message: 'Compte désactivé'
+        message: 'Compte désactivé',
       });
     }
 
@@ -64,31 +68,31 @@ const auth = async (req, res, next) => {
     //   });
     // }
 
-    // Ajouter l'utilisateur à la requête
-    req.user = user;
+    // Ajouter l'utilisateur à la requête avec id pour compatibilité
+    req.user = { ...user.toObject(), id: user._id.toString() };
     next();
   } catch (error) {
     if (process.env.NODE_ENV === 'development') {
       console.error('Erreur d\'authentification:', error);
     }
-    
+
     if (error.name === 'JsonWebTokenError') {
       return res.status(401).json({
         success: false,
-        message: 'Token invalide'
+        message: 'Token invalide',
       });
     }
-    
+
     if (error.name === 'TokenExpiredError') {
       return res.status(401).json({
         success: false,
-        message: 'Token expiré'
+        message: 'Token expiré',
       });
     }
 
     res.status(500).json({
       success: false,
-      message: 'Erreur d\'authentification'
+      message: 'Erreur d\'authentification',
     });
   }
 };
@@ -97,76 +101,72 @@ const auth = async (req, res, next) => {
  * Middleware pour vérifier les rôles
  * Utilise auth() en premier, puis vérifie le rôle
  */
-const authorize = (...roles) => {
-  return (req, res, next) => {
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Authentification requise'
-      });
-    }
+const authorize = (...roles) => (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({
+      success: false,
+      message: 'Authentification requise',
+    });
+  }
 
-    if (!roles.includes(req.user.role)) {
-      return res.status(403).json({
-        success: false,
-        message: 'Accès non autorisé'
-      });
-    }
+  if (!roles.includes(req.user.role)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Accès non autorisé',
+    });
+  }
 
-    next();
-  };
+  next();
 };
 
 /**
  * Middleware pour vérifier si l'utilisateur est propriétaire de la ressource
  * Utilise auth() en premier
  */
-const isOwner = (modelName) => {
-  return async (req, res, next) => {
-    try {
-      const Model = require(`../models/${modelName}`);
-      const resourceId = req.params.id;
-      
-      // Valider l'ID MongoDB
-      if (!resourceId || !require('mongoose').Types.ObjectId.isValid(resourceId)) {
-        return res.status(400).json({
-          success: false,
-          message: 'ID de ressource invalide'
-        });
-      }
-      
-      const resource = await Model.findById(resourceId);
-      
-      if (!resource) {
-        return res.status(404).json({
-          success: false,
-          message: 'Ressource non trouvée'
-        });
-      }
+const isOwner = (modelName) => async (req, res, next) => {
+  try {
+    const resourceId = req.params.id;
 
-      // Vérifier si l'utilisateur est propriétaire ou admin
-      const isOwner = resource.user && resource.user.toString() === req.user.id;
-      const isSellerOwner = resource.seller && resource.seller.toString() === req.user.id;
-      const isAdmin = req.user.role === 'admin';
-
-      if (!isOwner && !isSellerOwner && !isAdmin) {
-        return res.status(403).json({
-          success: false,
-          message: 'Vous n\'êtes pas autorisé à accéder à cette ressource'
-        });
-      }
-
-      next();
-    } catch (error) {
-      if (process.env.NODE_ENV === 'development') {
-        console.error('Erreur lors de la vérification de propriété:', error);
-      }
-      res.status(500).json({
+    // Valider l'ID MongoDB
+    if (!resourceId || !mongoose.Types.ObjectId.isValid(resourceId)) {
+      return res.status(400).json({
         success: false,
-        message: 'Erreur lors de la vérification des autorisations'
+        message: 'ID de ressource invalide',
       });
     }
-  };
+
+    const Model = require(`../models/${modelName}`);
+    const resource = await Model.findById(resourceId);
+
+    if (!resource) {
+      return res.status(404).json({
+        success: false,
+        message: 'Ressource non trouvée',
+      });
+    }
+
+    // Vérifier si l'utilisateur est propriétaire ou admin
+    const isOwner = resource.user && resource.user.toString() === req.user.id;
+    const isSellerOwner = resource.seller && resource.seller.toString() === req.user.id;
+    const isAdmin = req.user.role === 'admin';
+
+    if (!isOwner && !isSellerOwner && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: 'Vous n\'êtes pas autorisé à accéder à cette ressource',
+      });
+    }
+
+    next();
+  } catch (error) {
+    if (process.env.NODE_ENV === 'development') {
+      console.error('Erreur lors de la vérification de propriété:', error);
+    }
+    res.status(500).json({
+      success: false,
+      message: 'Erreur lors de la vérification des autorisations',
+    });
+  }
 };
 
 /**
@@ -175,25 +175,24 @@ const isOwner = (modelName) => {
  */
 const canViewOrder = async (req, res, next) => {
   try {
-    const Order = require('../models/Order');
     const orderId = req.params.id;
-    
+
     // Valider l'ID MongoDB
-    if (!orderId || !require('mongoose').Types.ObjectId.isValid(orderId)) {
+    if (!orderId || !mongoose.Types.ObjectId.isValid(orderId)) {
       return res.status(400).json({
         success: false,
-        message: 'ID de commande invalide'
+        message: 'ID de commande invalide',
       });
     }
-    
+
     const order = await Order.findById(orderId)
       .populate('user', 'firstName lastName')
       .populate('seller', 'firstName lastName');
-    
+
     if (!order) {
       return res.status(404).json({
         success: false,
-        message: 'Commande non trouvée'
+        message: 'Commande non trouvée',
       });
     }
 
@@ -205,7 +204,7 @@ const canViewOrder = async (req, res, next) => {
     if (!isBuyer && !isSeller && !isAdmin) {
       return res.status(403).json({
         success: false,
-        message: 'Vous n\'êtes pas autorisé à voir cette commande'
+        message: 'Vous n\'êtes pas autorisé à voir cette commande',
       });
     }
 
@@ -217,7 +216,7 @@ const canViewOrder = async (req, res, next) => {
     }
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la vérification des autorisations'
+      message: 'Erreur lors de la vérification des autorisations',
     });
   }
 };
@@ -228,23 +227,22 @@ const canViewOrder = async (req, res, next) => {
  */
 const canEditProduct = async (req, res, next) => {
   try {
-    const Product = require('../models/Product');
     const productId = req.params.id;
-    
+
     // Valider l'ID MongoDB
-    if (!productId || !require('mongoose').Types.ObjectId.isValid(productId)) {
+    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
       return res.status(400).json({
         success: false,
-        message: 'ID de produit invalide'
+        message: 'ID de produit invalide',
       });
     }
-    
+
     const product = await Product.findById(productId);
-    
+
     if (!product) {
       return res.status(404).json({
         success: false,
-        message: 'Produit non trouvé'
+        message: 'Produit non trouvé',
       });
     }
 
@@ -255,7 +253,7 @@ const canEditProduct = async (req, res, next) => {
     if (!isOwner && !isAdmin) {
       return res.status(403).json({
         success: false,
-        message: 'Vous n\'êtes pas autorisé à modifier ce produit'
+        message: 'Vous n\'êtes pas autorisé à modifier ce produit',
       });
     }
 
@@ -267,7 +265,7 @@ const canEditProduct = async (req, res, next) => {
     }
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la vérification des autorisations'
+      message: 'Erreur lors de la vérification des autorisations',
     });
   }
 };
@@ -277,5 +275,5 @@ module.exports = {
   authorize,
   isOwner,
   canViewOrder,
-  canEditProduct
-}; 
+  canEditProduct,
+};

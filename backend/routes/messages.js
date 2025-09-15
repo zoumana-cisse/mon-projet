@@ -1,4 +1,5 @@
 const express = require('express');
+
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const Conversation = require('../models/Conversation');
@@ -35,7 +36,7 @@ router.get('/', auth, async (req, res) => {
       .populate('participants', 'firstName lastName avatar')
       .populate({
         path: 'lastMessage',
-        select: 'content sender createdAt'
+        select: 'content sender createdAt',
       })
       .sort({ updatedAt: -1 });
     res.json(conversations);

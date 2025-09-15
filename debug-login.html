@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test de Connexion</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .form { max-width: 400px; margin: 0 auto; }
+        input, button { width: 100%; padding: 10px; margin: 5px 0; }
+        .result { margin-top: 20px; padding: 10px; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="form">
+        <h2>Test de Connexion Direct</h2>
+        
+        <input type="text" id="port" placeholder="Port (5000 ou 5002)" value="5000">
+        <input type="email" id="email" placeholder="Email" value="user@africa-export.com">
+        <input type="password" id="password" placeholder="Mot de passe" value="User123!">
+        <button onclick="testLogin()">Tester la Connexion</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function testLogin() {
+            const port = document.getElementById('port').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('result');
+            
+            resultDiv.innerHTML = 'Test en cours...';
+            
+            try {
+                // Test de santé d'abord
+                const healthResponse = await fetch(`http://localhost:${port}/api/health`);
+                const healthData = await healthResponse.json();
+                
+                resultDiv.innerHTML += `<div class="success">✅ Backend accessible: ${healthData.message}</div>`;
+                
+                // Test de connexion
+                const loginResponse = await fetch(`http://localhost:${port}/api/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const loginData = await loginResponse.json();
+                
+                if (loginResponse.ok) {
+                    resultDiv.innerHTML += `<div class="success">✅ Connexion réussie!<br>
+                        Utilisateur: ${loginData.data.user.firstName} ${loginData.data.user.lastName}<br>
+                        Rôle: ${loginData.data.user.role}<br>
+                        Token: ${loginData.data.token.substring(0, 50)}...</div>`;
+                } else {
+                    resultDiv.innerHTML += `<div class="error">❌ Connexion échouée: ${loginData.message}</div>`;
+                }
+                
+            } catch (error) {
+                resultDiv.innerHTML += `<div class="error">❌ Erreur: ${error.message}</div>`;
+            }
+        }
+        
+        // Test automatique au chargement
+        window.onload = () => testLogin();
+    </script>
+</body>
+</html>

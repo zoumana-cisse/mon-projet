@@ -1,4 +1,5 @@
 const express = require('express');
+
 const router = express.Router();
 const { body, param, query } = require('express-validator');
 const productController = require('../controllers/productController');
@@ -36,12 +37,11 @@ const createProductValidation = [
     .isInt({ min: 1 })
     .withMessage('La commande minimum doit être au moins 1'),
   body('images')
+    .optional()
     .isArray({ min: 1 })
     .withMessage('Au moins une image est requise'),
-  body('images.*')
-    .isURL()
-    .withMessage('URL d\'image invalide'),
-  validateRequest
+  // La validation isURL est retirée pour accepter les data-urls de prévisualisation
+  validateRequest,
 ];
 
 const updateProductValidation = [
@@ -70,7 +70,7 @@ const updateProductValidation = [
     .optional()
     .isInt({ min: 0 })
     .withMessage('Le stock doit être un nombre entier positif'),
-  validateRequest
+  validateRequest,
 ];
 
 const reviewValidation = [
@@ -85,34 +85,37 @@ const reviewValidation = [
     .trim()
     .isLength({ max: 500 })
     .withMessage('Le commentaire ne peut pas dépasser 500 caractères'),
-  validateRequest
+  validateRequest,
 ];
 
 const productIdValidation = [
   param('id')
     .isMongoId()
     .withMessage('ID de produit invalide'),
-  validateRequest
+  validateRequest,
 ];
 
 const sellerIdValidation = [
   param('sellerId')
     .isMongoId()
     .withMessage('ID de vendeur invalide'),
-  validateRequest
+  validateRequest,
 ];
 
 // Routes publiques
 router.get('/', productController.getAllProducts);
 router.get('/featured', productController.getFeaturedProducts);
 router.get('/categories', productController.getCategories);
-router.get('/:id', productIdValidation, productController.getProductById);
 router.get('/seller/:sellerId', sellerIdValidation, productController.getProductsBySeller);
 
+// Routes publiques
+router.get('/:id', productIdValidation, productController.getProductById);
+
 // Routes protégées
+router.get('/seller', auth, productController.getSellerProducts);
 router.post('/', auth, createProductValidation, productController.createProduct);
 router.put('/:id', auth, updateProductValidation, productController.updateProduct);
 router.delete('/:id', auth, productIdValidation, productController.deleteProduct);
 router.post('/:id/reviews', auth, reviewValidation, productController.addReview);
 
-module.exports = router; 
+module.exports = router;

@@ -33,6 +33,9 @@ const ProfilePage = () => {
         city: user?.address?.city || '',
         country: user?.address?.country || 'Sénégal',
         postalCode: user?.address?.postalCode || ''
+      },
+      payoutInfo: {
+        mobileMoneyNumber: user?.payoutInfo?.mobileMoneyNumber || ''
       }
     }
   });
@@ -419,6 +422,38 @@ const ProfilePage = () => {
                 )}
               </form>
             </div>
+
+            {/* Payout Info (for sellers) */}
+            {user?.role === 'seller' && (
+              <div className="bg-white rounded-lg shadow-sm border mt-8">
+                <div className="px-6 py-4 border-b border-gray-200">
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    Informations de Paiement
+                  </h3>
+                </div>
+                <div className="p-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Numéro de Mobile Money
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <FiPhone className="h-5 w-5 text-gray-400" />
+                      </div>
+                      <input
+                        type="tel"
+                        disabled={!isEditing}
+                        className={`block w-full pl-10 pr-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-green-500 sm:text-sm ${!isEditing ? 'bg-gray-50' : ''}`}
+                        {...register('payoutInfo.mobileMoneyNumber')}
+                      />
+                    </div>
+                    <p className="mt-1 text-sm text-gray-500">
+                      Le numéro utilisé pour recevoir les paiements de vos ventes.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

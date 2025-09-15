@@ -13,34 +13,34 @@ const reviewSchema = mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 const productSchema = new mongoose.Schema({
   name: {
     type: String,
     required: true,
-    trim: true
+    trim: true,
   },
   description: {
     type: String,
-    trim: true
+    trim: true,
   },
   price: {
     type: Number,
-    required: true
+    required: true,
   },
   category: {
     type: String,
-    trim: true
+    trim: true,
   },
   images: [{
-    type: String
+    type: String,
   }],
   seller: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    required: true,
   },
   reviews: [reviewSchema],
   rating: {
@@ -53,10 +53,35 @@ const productSchema = new mongoose.Schema({
     required: true,
     default: 0,
   },
+  status: {
+    type: String,
+    enum: ['pending', 'active', 'approved', 'rejected'],
+    default: 'pending',
+  },
+  stock: {
+    type: Number,
+    default: 0,
+  },
+  unit: {
+    type: String,
+    default: 'pièce',
+  },
+  origin: {
+    type: String,
+    trim: true,
+  },
+  isAvailable: {
+    type: Boolean,
+    default: true,
+  },
+  isFeatured: {
+    type: Boolean,
+    default: false,
+  },
   createdAt: {
     type: Date,
-    default: Date.now
-  }
+    default: Date.now,
+  },
 });
 
 module.exports = mongoose.model('Product', productSchema);

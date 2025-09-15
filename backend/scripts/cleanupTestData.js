@@ -27,26 +27,26 @@ async function cleanupTestData() {
       'admin@africa-export.com',
       'vendeur@africa-export.com',
       'vendeur2@africa-export.com',
-      'user@africa-export.com'
+      'user@africa-export.com',
     ];
 
     console.log('🗑️ Suppression des utilisateurs de test...');
     const deletedUsers = await User.deleteMany({
-      email: { $in: testEmails }
+      email: { $in: testEmails },
     });
     console.log(`✅ ${deletedUsers.deletedCount} utilisateurs de test supprimés`);
 
     // Supprimer les produits de test
     console.log('🗑️ Suppression des produits de test...');
     const deletedProducts = await Product.deleteMany({
-      name: { $regex: /test|exemple|sample/i }
+      name: { $regex: /test|exemple|sample/i },
     });
     console.log(`✅ ${deletedProducts.deletedCount} produits de test supprimés`);
 
     // Supprimer les commandes de test
     console.log('🗑️ Suppression des commandes de test...');
     const deletedOrders = await Order.deleteMany({
-      orderNumber: { $regex: /test|exemple/i }
+      orderNumber: { $regex: /test|exemple/i },
     });
     console.log(`✅ ${deletedOrders.deletedCount} commandes de test supprimées`);
 
@@ -56,13 +56,13 @@ async function cleanupTestData() {
       $or: [
         { email: { $regex: /test|demo|example/i } },
         { firstName: { $regex: /test|demo|example/i } },
-        { lastName: { $regex: /test|demo|example/i } }
-      ]
+        { lastName: { $regex: /test|demo|example/i } },
+      ],
     });
 
     if (weakPasswordUsers.length > 0) {
       const deletedWeakUsers = await User.deleteMany({
-        _id: { $in: weakPasswordUsers.map(u => u._id) }
+        _id: { $in: weakPasswordUsers.map((u) => u._id) },
       });
       console.log(`✅ ${deletedWeakUsers.deletedCount} utilisateurs avec des données faibles supprimés`);
     }
@@ -70,18 +70,18 @@ async function cleanupTestData() {
     // Nettoyer les tokens expirés
     console.log('🔑 Nettoyage des tokens expirés...');
     const now = new Date();
-    
+
     const expiredResetTokens = await User.updateMany(
       { resetPasswordExpires: { $lt: now } },
-      { $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } }
+      { $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } },
     );
-    console.log(`✅ Tokens de réinitialisation expirés nettoyés`);
+    console.log('✅ Tokens de réinitialisation expirés nettoyés');
 
     const expiredVerificationTokens = await User.updateMany(
       { emailVerificationExpires: { $lt: now } },
-      { $unset: { emailVerificationToken: 1, emailVerificationExpires: 1 } }
+      { $unset: { emailVerificationToken: 1, emailVerificationExpires: 1 } },
     );
-    console.log(`✅ Tokens de vérification expirés nettoyés`);
+    console.log('✅ Tokens de vérification expirés nettoyés');
 
     // Statistiques finales
     const totalUsers = await User.countDocuments();
@@ -97,7 +97,6 @@ async function cleanupTestData() {
     console.log('✅ Toutes les données de test ont été supprimées');
     console.log('✅ Les tokens expirés ont été nettoyés');
     console.log('✅ La base de données est maintenant propre');
-
   } catch (error) {
     console.error('❌ Erreur lors du nettoyage:', error);
     process.exit(1);
@@ -109,6 +108,11 @@ async function cleanupTestData() {
 
 // Exécuter le nettoyage
 cleanupTestData();
+
+
+
+
+
 
 
 

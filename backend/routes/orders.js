@@ -1,4 +1,5 @@
 const express = require('express');
+
 const router = express.Router();
 const { body, param, query } = require('express-validator');
 const orderController = require('../controllers/orderController');
@@ -40,7 +41,7 @@ const createOrderValidation = [
     .trim()
     .isLength({ max: 500 })
     .withMessage('Les notes ne peuvent pas dépasser 500 caractères'),
-  validateRequest
+  validateRequest,
 ];
 
 const updateStatusValidation = [
@@ -60,7 +61,7 @@ const updateStatusValidation = [
     .trim()
     .isLength({ max: 500 })
     .withMessage('Les notes ne peuvent pas dépasser 500 caractères'),
-  validateRequest
+  validateRequest,
 ];
 
 const paymentValidation = [
@@ -73,14 +74,14 @@ const paymentValidation = [
   body('paymentDetails')
     .isObject()
     .withMessage('Détails de paiement requis'),
-  validateRequest
+  validateRequest,
 ];
 
 const orderIdValidation = [
   param('id')
     .isMongoId()
     .withMessage('ID de commande invalide'),
-  validateRequest
+  validateRequest,
 ];
 
 // Routes utilisateur
@@ -96,4 +97,4 @@ router.get('/seller/orders', auth, orderController.getSellerOrders);
 // Routes admin
 router.get('/admin/all', auth, orderController.getAllOrders);
 
-module.exports = router; 
+module.exports = router;

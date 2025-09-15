@@ -1,0 +1,9 @@
+@echo off
+echo Arret du backend...
+taskkill /f /im node.exe 2>nul
+timeout /t 2 /nobreak >nul
+echo Demarrage du backend sur le port 5000...
+cd backend
+start "Backend" cmd /k "npm start"
+echo Backend redémarre...
+pause

@@ -23,29 +23,42 @@ const RegisterPage = () => {
 
   const password = watch('password');
 
+  const [backendErrors, setBackendErrors] = useState({});
   const onSubmit = async (data) => {
+    console.log('🔍 Tentative d\'inscription avec:', data);
+    console.log('🔍 Type d\'utilisateur sélectionné:', userType);
     setIsLoading(true);
+    setBackendErrors({});
     try {
-      // Mapper les codes pays vers les indicatifs
       const countryDialCodes = {
         'SN': '+221', 'CI': '+225', 'ML': '+223', 'BF': '+226', 'NE': '+227',
         'CM': '+237', 'GN': '+224', 'TG': '+228', 'BJ': '+229', 'NG': '+234',
         'GH': '+233', 'MA': '+212', 'DZ': '+213', 'TN': '+216', 'EG': '+20',
         'KE': '+254', 'ZA': '+27'
       };
-
+      const cleanPhone = data.phone ? data.phone.replace(/\s+/g, '') : '';
       const userData = {
         ...data,
         role: userType,
-        // Combiner l'indicatif du pays avec le numéro de téléphone
-        phone: data.country && data.phone ? `${countryDialCodes[data.country]} ${data.phone}` : data.phone
+        phone: data.country && cleanPhone ? `${countryDialCodes[data.country]}${cleanPhone}` : cleanPhone
       };
-      
-      await dispatch(registerUser(userData)).unwrap();
-      toast.success('Compte créé avec succès ! Vérifiez votre email pour confirmer votre compte.');
+      console.log('🔍 Données utilisateur finales:', userData);
+      const result = await dispatch(registerUser(userData)).unwrap();
+      console.log('✅ Résultat d\'inscription:', result);
+      toast.success('Compte créé avec succès ! Vous pouvez maintenant vous connecter.');
       navigate('/login');
     } catch (error) {
-      toast.error(error.message || 'Erreur lors de la création du compte');
+      console.error('❌ Erreur d\'inscription:', error);
+      // Affiche les erreurs backend sous chaque champ
+      if (error.errors && Array.isArray(error.errors)) {
+        const fieldErrors = {};
+        error.errors.forEach(e => {
+          fieldErrors[e.param] = e.msg;
+        });
+        setBackendErrors(fieldErrors);
+      } else {
+        toast.error(error.message || 'Erreur lors de la création du compte');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -135,6 +148,9 @@ const RegisterPage = () => {
                 {errors.firstName && (
                   <p className="mt-1 text-sm text-red-600">{errors.firstName.message}</p>
                 )}
+                {backendErrors.firstName && (
+                  <p className="mt-1 text-sm text-red-600">{backendErrors.firstName}</p>
+                )}
               </div>
 
               <div>
@@ -164,6 +180,9 @@ const RegisterPage = () => {
                 </div>
                 {errors.lastName && (
                   <p className="mt-1 text-sm text-red-600">{errors.lastName.message}</p>
+                )}
+                {backendErrors.lastName && (
+                  <p className="mt-1 text-sm text-red-600">{backendErrors.lastName}</p>
                 )}
               </div>
             </div>
@@ -196,6 +215,9 @@ const RegisterPage = () => {
               </div>
               {errors.email && (
                 <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
+              )}
+              {backendErrors.email && (
+                <p className="mt-1 text-sm text-red-600">{backendErrors.email}</p>
               )}
             </div>
 
@@ -251,18 +273,22 @@ const RegisterPage = () => {
                     className={`appearance-none relative block w-full px-3 py-2 pl-10 border ${
                       errors.phone ? 'border-red-300' : 'border-gray-300'
                     } placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500 focus:z-10 sm:text-sm`}
-                    placeholder="77 123 45 67"
+                    placeholder="771234567 ou +221771234567"
                     {...register('phone', {
                       required: 'Numéro de téléphone requis',
                       pattern: {
-                        value: /^[0-9\s]{8,12}$/,
-                        message: 'Numéro de téléphone invalide'
+                        value: /^(\+221|221)?[0-9]{8,12}$/,
+                        message: 'Format attendu : 771234567 ou +221771234567'
                       }
                     })}
                   />
+                  <p className="text-xs text-gray-500 mt-1">Format accepté : 771234567 ou +221771234567 (sans espace ni tiret)</p>
                 </div>
                 {errors.phone && (
                   <p className="mt-1 text-sm text-red-600">{errors.phone.message}</p>
+                )}
+                {backendErrors.phone && (
+                  <p className="mt-1 text-sm text-red-600">{backendErrors.phone}</p>
                 )}
               </div>
             </div>
@@ -295,6 +321,9 @@ const RegisterPage = () => {
                 </div>
                 {errors.company && (
                   <p className="mt-1 text-sm text-red-600">{errors.company.message}</p>
+                )}
+                {backendErrors.company && (
+                  <p className="mt-1 text-sm text-red-600">{backendErrors.company}</p>
                 )}
               </div>
             )}
@@ -428,4 +457,4 @@ const RegisterPage = () => {
   );
 };
 
-export default RegisterPage; 
+export default RegisterPage;

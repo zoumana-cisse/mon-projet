@@ -1,124 +1,89 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import productService from '../../services/productService';
+import api from '../../services/api';
 
-export const fetchProducts = createAsyncThunk(
-  'product/fetchProducts',
+export const getProducts = createAsyncThunk(
+  'products/getProducts',
   async (params, { rejectWithValue }) => {
     try {
-      const response = await productService.getProducts(params);
+      const response = await api.get('/products', { params });
       return response.data;
     } catch (error) {
-      return rejectWithValue(error.response?.data || 'Erreur de chargement');
+      return rejectWithValue(error.response.data);
     }
   }
 );
 
-export const fetchFeaturedProducts = createAsyncThunk(
-  'product/fetchFeaturedProducts',
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await productService.getFeaturedProducts();
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response?.data || 'Erreur de chargement');
-    }
-  }
-);
-
-export const fetchProductById = createAsyncThunk(
-  'product/fetchProductById',
+export const getProductDetails = createAsyncThunk(
+  'products/getProductDetails',
   async (id, { rejectWithValue }) => {
     try {
-      const response = await productService.getProductById(id);
-      return response.data;
+      const response = await api.get(`/products/${id}`);
+      return response.data.data;
     } catch (error) {
-      return rejectWithValue(error.response?.data || 'Erreur de chargement');
+      return rejectWithValue(error.response.data);
     }
   }
 );
 
 export const createProductReview = createAsyncThunk(
-  'product/createReview',
+  'products/createReview',
   async ({ productId, review }, { rejectWithValue }) => {
     try {
-      const response = await productService.createReview(productId, review);
+      const response = await api.post(`/products/${productId}/reviews`, review);
       return response.data;
     } catch (error) {
-      return rejectWithValue(error.response?.data || 'Erreur lors de la création de l\'avis');
+      return rejectWithValue(error.response.data);
     }
   }
 );
 
-const initialState = {
-  products: [],
-  featuredProducts: [],
-  currentProduct: null,
-  loading: false,
-  error: null,
-  pagination: null,
-  reviewLoading: false,
-  reviewError: null
-};
-
 const productSlice = createSlice({
   name: 'product',
-  initialState,
-  reducers: {
-    clearError: (state) => {
-      state.error = null;
-      state.reviewError = null;
-    },
-    setCurrentProduct: (state, action) => {
-      state.currentProduct = action.payload;
-    }
+  initialState: {
+    products: [],
+    product: { reviews: [] },
+    loading: false,
+    error: null,
+    pagination: {},
   },
+  reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(fetchProducts.pending, (state) => {
+      .addCase(getProducts.pending, (state) => {
         state.loading = true;
-        state.error = null;
       })
-      .addCase(fetchProducts.fulfilled, (state, action) => {
+      .addCase(getProducts.fulfilled, (state, action) => {
         state.loading = false;
-        state.products = action.payload.data || action.payload;
+        state.products = action.payload.data;
         state.pagination = action.payload.pagination;
       })
-      .addCase(fetchProducts.rejected, (state, action) => {
+      .addCase(getProducts.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       })
-      .addCase(fetchFeaturedProducts.fulfilled, (state, action) => {
-        state.featuredProducts = action.payload.data || action.payload;
-      })
-      .addCase(fetchProductById.pending, (state) => {
+      .addCase(getProductDetails.pending, (state) => {
         state.loading = true;
-        state.error = null;
       })
-      .addCase(fetchProductById.fulfilled, (state, action) => {
+      .addCase(getProductDetails.fulfilled, (state, action) => {
         state.loading = false;
-        state.currentProduct = action.payload.data || action.payload;
+        state.product = action.payload;
       })
-      .addCase(fetchProductById.rejected, (state, action) => {
+      .addCase(getProductDetails.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       })
       .addCase(createProductReview.pending, (state) => {
-        state.reviewLoading = true;
-        state.reviewError = null;
+        state.loading = true;
       })
       .addCase(createProductReview.fulfilled, (state, action) => {
-        state.reviewLoading = false;
-        // Mettre à jour le produit actuel avec le nouvel avis
-        if (state.currentProduct && state.currentProduct._id === action.payload.productId) {
-          state.currentProduct.reviews = action.payload.reviews || state.currentProduct.reviews;
-        }
+        state.loading = false;
+        state.product.reviews.push(action.payload.data);
       })
       .addCase(createProductReview.rejected, (state, action) => {
-        state.reviewLoading = false;
-        state.reviewError = action.payload;
+        state.loading = false;
+        state.error = action.payload;
       });
-  }
+  },
 });
 
-export const { clearError, setCurrentProduct } = productSlice.actions;
 export default productSlice.reducer;

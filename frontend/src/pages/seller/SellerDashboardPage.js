@@ -1,377 +1,735 @@
-import React from 'react';
-import { useQuery } from 'react-query';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
+import { useQuery } from 'react-query';
 import { toast } from 'react-hot-toast';
 import { 
-  FiPackage, 
-  FiDollarSign, 
-  FiTrendingUp, 
-  FiShoppingBag,
-  FiPlus,
-  FiEye,
-  FiEdit3,
-  FiBarChart2
+  FiUsers, FiPackage, FiShoppingBag, FiDollarSign, FiTrendingUp,
+  FiShield, FiSettings, FiMail, FiBarChart2, FiHome, FiAlertTriangle,
+  FiCheckCircle, FiClock, FiEye, FiGrid, FiList, FiPlusCircle, FiEdit,
+  FiTrash2, FiEyeOff, FiUserPlus, FiUserMinus, FiUserX, FiUserCheck,
+  FiCalendar, FiTag, FiMapPin, FiPhone, FiGlobe, FiDatabase, FiRefreshCw,
+  FiBell, FiTarget, FiActivity, FiChevronRight, FiPlus
 } from 'react-icons/fi';
+import { Link } from 'react-router-dom';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import userService from '../../services/userService';
+import sellerService from '../../services/sellerService';
+import DashboardNavigation from '../../components/navigation/DashboardNavigation';
 
 const SellerDashboardPage = () => {
-  const { user } = useSelector(state => state.auth);
+  const { user } = useSelector((state) => state.auth);
+  const [activeSection, setActiveSection] = useState('dashboard');
 
-  const { data: dashboardData, isLoading, error } = useQuery(
-    'sellerDashboard',
-    userService.getSellerDashboard,
+  // Récupération des statistiques du vendeur
+  const { data: stats, isLoading: statsLoading, error: statsError } = useQuery(
+    'sellerStats',
+    () => sellerService.getDashboardStats(),
     {
-      staleTime: 5 * 60 * 1000, // 5 minutes
+      onSuccess: (data) => {
+        console.log('📊 Seller Stats:', data);
+      },
       onError: (error) => {
-        toast.error('Erreur lors du chargement du tableau de bord');
+        console.error('❌ Erreur stats vendeur:', error);
+        toast.error('Erreur lors du chargement des statistiques');
       }
     }
   );
 
-  if (isLoading) return <LoadingSpinner />;
+  // Récupération des produits du vendeur
+  const { data: productsData, isLoading: productsLoading, refetch: refetchProducts } = useQuery(
+    'sellerProducts',
+    () => sellerService.getProducts(),
+    {
+      onSuccess: (data) => {
+        console.log('📦 Seller Products:', data);
+      },
+      onError: (error) => {
+        console.error('❌ Erreur produits vendeur:', error);
+        toast.error('Erreur lors du chargement des produits');
+      }
+    }
+  );
 
-  if (error) {
+  // Récupération des commandes du vendeur
+  const { data: ordersData, isLoading: ordersLoading } = useQuery(
+    'sellerOrders',
+    () => sellerService.getOrders(),
+    {
+      onSuccess: (data) => {
+        console.log('🛒 Seller Orders:', data);
+      },
+      onError: (error) => {
+        console.error('❌ Erreur commandes vendeur:', error);
+        toast.error('Erreur lors du chargement des commandes');
+      }
+    }
+  );
+
+  const products = productsData?.data?.data || [];
+  const orders = ordersData?.data?.data || [];
+
+  // Navigation items pour le dashboard vendeur
+  const navigationItems = [
+    { id: 'dashboard', label: 'Tableau de bord', icon: FiHome },
+    { id: 'products', label: 'Mes produits', icon: FiPackage },
+    { id: 'orders', label: 'Commandes', icon: FiShoppingBag },
+    { id: 'analytics', label: 'Analyses', icon: FiBarChart2 },
+    { id: 'profile', label: 'Profil', icon: FiUserCheck },
+    { id: 'settings', label: 'Paramètres', icon: FiSettings }
+  ];
+
+  // Cartes du dashboard avec données dynamiques
+  const dashboardCards = [
+    {
+      title: 'Produits actifs',
+      description: 'Gérez votre catalogue de produits',
+      icon: FiPackage,
+      link: '/seller/products',
+      bgColor: 'bg-blue-100',
+      color: 'text-blue-600',
+      count: stats?.products?.active || 0,
+      status: stats?.products?.active > 0 ? 'Actif' : 'Aucun',
+      subCount: `${stats?.products?.total || 0} au total`
+    },
+    {
+      title: 'Commandes',
+      description: 'Suivez vos ventes et commandes',
+      icon: FiShoppingBag,
+      link: '/seller/orders',
+      bgColor: 'bg-green-100',
+      color: 'text-green-600',
+      count: stats?.orders?.total || 0,
+      status: stats?.orders?.pending > 0 ? 'En attente' : 'Aucun',
+      subCount: `${stats?.orders?.pending || 0} en attente`
+    },
+    {
+      title: 'Chiffre d\'affaires',
+      description: 'Revenus générés ce mois',
+      icon: FiDollarSign,
+      link: '/seller/analytics',
+      bgColor: 'bg-purple-100',
+      color: 'text-purple-600',
+      count: stats?.revenue?.monthly || 0,
+      isCurrency: true,
+      status: stats?.revenue?.monthly > 0 ? 'Croissance' : 'Début'
+    },
+    {
+      title: 'Stock',
+      description: 'Gestion des inventaires',
+      icon: FiPackage,
+      link: '/seller/products',
+      bgColor: 'bg-orange-100',
+      color: 'text-orange-600',
+      count: stats?.inventory?.lowStock || 0,
+      status: stats?.inventory?.lowStock > 0 ? 'Rupture' : 'Disponible',
+      subCount: `${stats?.inventory?.total || 0} produits`
+    },
+    {
+      title: 'Clients',
+      description: 'Base de clients uniques',
+      icon: FiUsers,
+      link: '/seller/analytics',
+      bgColor: 'bg-indigo-100',
+      color: 'text-indigo-600',
+      count: stats?.customers || 0,
+      status: 'Actifs'
+    },
+    {
+      title: 'Performance',
+      description: 'Métriques de votre boutique',
+      icon: FiTrendingUp,
+      link: '/seller/analytics',
+      bgColor: 'bg-emerald-100',
+      color: 'text-emerald-600',
+      count: stats?.performance?.rating || 0,
+      status: stats?.performance?.rating >= 4 ? 'Excellent' : 'En cours'
+    }
+  ];
+
+  // Fonction pour formater les prix
+  const formatPrice = (price) => {
+    if (!price) return '0 FCFA';
+    return new Intl.NumberFormat('fr-FR', {
+      style: 'currency',
+      currency: 'XOF',
+      minimumFractionDigits: 0
+    }).format(price).replace('XOF', 'FCFA');
+  };
+
+  if (statsLoading) {
+    return <LoadingSpinner />;
+  }
+
+  if (statsError) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">
-            Erreur de chargement
-          </h2>
-          <p className="text-gray-600 mb-4">
-            Impossible de charger les données du tableau de bord
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
-          >
-            Réessayer
-          </button>
+          <FiAlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Erreur de chargement</h2>
+          <p className="text-gray-600">Impossible de charger les données du dashboard</p>
         </div>
       </div>
     );
   }
 
-  const { products, orders, revenue, topProducts, recentOrders } = dashboardData?.data || {};
-
-  const formatPrice = (price) => {
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'currency',
-      currency: 'XOF'
-    }).format(price);
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="min-h-screen bg-gray-50 flex">
+      {/* Sidebar Navigation */}
+      <DashboardNavigation 
+        user={user}
+        navigationItems={navigationItems}
+        activeSection={activeSection}
+        setActiveSection={setActiveSection}
+        userType="seller"
+      />
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col">
+        {/* Top Bar */}
+        <div className="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">
-                Tableau de bord vendeur
+              <h1 className="text-2xl font-bold text-gray-900">
+                {navigationItems.find(item => item.id === activeSection)?.label || 'Tableau de bord'}
               </h1>
-              <p className="mt-2 text-gray-600">
-                Bienvenue, {user?.firstName} ! Gérez vos produits et suivez vos ventes
+              <p className="text-gray-600 mt-1">
+                {activeSection === 'dashboard' ? 'Bienvenue dans votre espace vendeur' : 'Gérez votre boutique en ligne'}
               </p>
             </div>
-            <div className="flex space-x-3">
-              <Link
-                to="/seller/products/add"
-                className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
-              >
-                <FiPlus className="inline h-4 w-4 mr-2" />
-                Ajouter un produit
-              </Link>
-              <Link
-                to="/seller/products"
-                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50"
-              >
-                Mes produits
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Statistics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-lg shadow-sm border p-6">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <FiPackage className="h-8 w-8 text-blue-600" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-500">Total Produits</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {products?.total || 0}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-sm border p-6">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <FiShoppingBag className="h-8 w-8 text-green-600" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-500">Commandes</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {orders?.total || 0}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-sm border p-6">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <FiTrendingUp className="h-8 w-8 text-yellow-600" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-500">En traitement</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {orders?.processing || 0}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-sm border p-6">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <FiDollarSign className="h-8 w-8 text-green-600" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-500">Chiffre d'affaires</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {formatPrice(revenue || 0)}
-                </p>
-              </div>
+            <div className="flex items-center space-x-4">
+              <button className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                <FiBell className="w-5 h-5" />
+              </button>
+              <button className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                <FiSettings className="w-5 h-5" />
+              </button>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Recent Orders */}
-          <div className="bg-white rounded-lg shadow-sm border">
-            <div className="px-6 py-4 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Commandes récentes
-                </h3>
-                <Link
-                  to="/seller/orders"
-                  className="text-sm text-green-600 hover:text-green-700"
-                >
-                  Voir toutes
-                </Link>
-              </div>
-            </div>
-            <div className="p-6">
-              {recentOrders && recentOrders.length > 0 ? (
-                <div className="space-y-4">
-                  {recentOrders.slice(0, 5).map((order) => (
-                    <div
-                      key={order._id}
-                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50"
-                    >
-                      <div className="flex items-center space-x-4">
-                        <div className="flex-shrink-0">
-                          <div className="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
-                            <FiShoppingBag className="h-6 w-6 text-gray-500" />
-                          </div>
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">
-                            Commande #{order._id.slice(-8)}
-                          </p>
-                          <p className="text-sm text-gray-500">
-                            {order.user?.firstName} {order.user?.lastName}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                          order.status === 'delivered' ? 'bg-green-100 text-green-800' :
-                          order.status === 'shipped' ? 'bg-blue-100 text-blue-800' :
-                          order.status === 'confirmed' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-gray-100 text-gray-800'
-                        }`}>
-                          {order.status === 'delivered' ? 'Livrée' :
-                           order.status === 'shipped' ? 'Expédiée' :
-                           order.status === 'confirmed' ? 'Confirmée' :
-                           order.status === 'pending' ? 'En attente' :
-                           order.status}
-                        </span>
-                        <span className="text-sm font-medium text-gray-900">
-                          {formatPrice(order.totalAmount)}
-                        </span>
-                        <Link
-                          to={`/seller/orders/${order._id}`}
-                          className="text-green-600 hover:text-green-700"
-                        >
-                          <FiEye className="h-4 w-4" />
-                        </Link>
-                      </div>
+        {/* Dashboard Content */}
+        <div className="flex-1 p-6">
+          {activeSection === 'dashboard' && (
+            <div className="space-y-6">
+              {/* Status Overview */}
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-semibold text-gray-900">Vue d'ensemble</h2>
+                  <span className="text-sm text-gray-500">Connecté, sécurisé</span>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="flex items-center space-x-4">
+                    <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                      <FiActivity className="w-6 h-6 text-green-600" />
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <FiShoppingBag className="mx-auto h-12 w-12 text-gray-400" />
-                  <h3 className="mt-2 text-sm font-medium text-gray-900">
-                    Aucune commande
-                  </h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Vous n'avez pas encore reçu de commandes.
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-500">Statut de la boutique</p>
+                      <p className="text-lg font-semibold text-gray-900">Active</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center space-x-4">
+                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                      <FiUsers className="w-6 h-6 text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-500">Clients uniques</p>
+                      <p className="text-lg font-semibold text-gray-900">{stats?.customers || 0}</p>
+                    </div>
+                  </div>
 
-          {/* Top Products */}
-          <div className="bg-white rounded-lg shadow-sm border">
-            <div className="px-6 py-4 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Produits les plus vendus
-                </h3>
-                <Link
-                  to="/seller/products"
-                  className="text-sm text-green-600 hover:text-green-700"
-                >
-                  Gérer
-                </Link>
-              </div>
-            </div>
-            <div className="p-6">
-              {topProducts && topProducts.length > 0 ? (
-                <div className="space-y-4">
-                  {topProducts.slice(0, 5).map((product) => (
-                    <div
-                      key={product._id}
-                      className="flex items-center space-x-4 p-4 border border-gray-200 rounded-lg hover:bg-gray-50"
-                    >
-                      <div className="flex-shrink-0">
-                        <img
-                          src={product.images[0]}
-                          alt={product.name}
-                          className="w-12 h-12 object-cover rounded-lg"
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-900">
-                          {product.name}
-                        </p>
-                        <p className="text-sm text-gray-500">
-                          {product.totalSold} vendus
-                        </p>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Link
-                          to={`/seller/products/${product._id}/edit`}
-                          className="text-blue-600 hover:text-blue-700"
-                        >
-                          <FiEdit3 className="h-4 w-4" />
-                        </Link>
-                        <Link
-                          to={`/products/${product._id}`}
-                          className="text-green-600 hover:text-green-700"
-                        >
-                          <FiEye className="h-4 w-4" />
-                        </Link>
-                      </div>
+                  <div className="flex items-center space-x-4">
+                    <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                      <FiTarget className="w-6 h-6 text-purple-600" />
                     </div>
-                  ))}
+                    <div>
+                      <p className="text-sm font-medium text-gray-500">Commandes récentes</p>
+                      <p className="text-lg font-semibold text-gray-900">{stats?.orders?.recent || 0}</p>
+                    </div>
+                  </div>
                 </div>
-              ) : (
-                <div className="text-center py-8">
-                  <FiPackage className="mx-auto h-12 w-12 text-gray-400" />
-                  <h3 className="mt-2 text-sm font-medium text-gray-900">
-                    Aucun produit
-                  </h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Commencez par ajouter vos premiers produits.
-                  </p>
-                  <div className="mt-4">
+              </div>
+
+              {/* Dashboard Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {dashboardCards.map((card, index) => {
+                  const Icon = card.icon;
+                  return (
                     <Link
-                      to="/seller/products/add"
-                      className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700"
+                      key={index}
+                      to={card.link}
+                      className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow group"
                     >
-                      <FiPlus className="h-4 w-4 mr-2" />
-                      Ajouter un produit
+                      <div className="flex items-start justify-between mb-4">
+                        <div className={`w-12 h-12 ${card.bgColor} rounded-lg flex items-center justify-center group-hover:scale-105 transition-transform`}>
+                          <Icon className={`w-6 h-6 ${card.color}`} />
+                        </div>
+                        <FiChevronRight className="w-5 h-5 text-gray-400 group-hover:text-gray-600" />
+                      </div>
+
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2">{card.title}</h3>
+                      <p className="text-sm text-gray-600 mb-4">{card.description}</p>
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="flex flex-col">
+                          <span className={`text-xs px-2 py-1 rounded-full ${
+                            card.status === 'Actif' ? 'bg-green-100 text-green-800' :
+                            card.status === 'En attente' ? 'bg-orange-100 text-orange-800' :
+                            card.status === 'Aucun' ? 'bg-gray-100 text-gray-800' :
+                            card.status === 'Rupture' ? 'bg-red-100 text-red-800' :
+                            card.status === 'Disponible' ? 'bg-blue-100 text-blue-800' :
+                            card.status === 'Croissance' ? 'bg-green-100 text-green-800' :
+                            card.status === 'Début' ? 'bg-gray-100 text-gray-800' :
+                            card.status === 'Actifs' ? 'bg-blue-100 text-blue-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {card.status}
+                          </span>
+                          {card.subCount && (
+                            <span className="text-xs text-gray-500 mt-1">{card.subCount}</span>
+                          )}
+                        </div>
+                        {card.count !== null && (
+                          <span className="text-lg font-bold text-gray-900">
+                            {card.isCurrency ? formatPrice(card.count) : card.count}
+                          </span>
+                        )}
+                      </div>
                     </Link>
+                  );
+                })}
+              </div>
+
+              {/* Alertes et notifications */}
+              {stats?.alerts && stats.alerts.length > 0 && (
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Alertes importantes</h3>
+                  <div className="space-y-3">
+                    {stats.alerts.map((alert, index) => (
+                      <div key={index} className={`p-4 rounded-lg border-l-4 ${
+                        alert.type === 'warning' ? 'bg-orange-50 border-orange-500' :
+                        alert.type === 'info' ? 'bg-blue-50 border-blue-500' :
+                        'bg-green-50 border-green-500'
+                      }`}>
+                        <p className={`font-medium ${
+                          alert.type === 'warning' ? 'text-orange-800' :
+                          alert.type === 'info' ? 'text-blue-800' :
+                          'text-green-800'
+                        }`}>
+                          {alert.message}
+                        </p>
+                        <button className={`text-sm mt-2 ${
+                          alert.type === 'warning' ? 'text-orange-600 hover:text-orange-800' :
+                          alert.type === 'info' ? 'text-blue-600 hover:text-blue-800' :
+                          'text-green-600 hover:text-green-800'
+                        }`}>
+                          {alert.action} →
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
+
+              {/* Produits vendus récemment */}
+              {stats?.recentOrders && stats.recentOrders.length > 0 && (
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-semibold text-gray-900">Produits Vendus Récemment</h3>
+                    <Link to="/seller/products" className="text-sm text-blue-600 hover:text-blue-800">
+                      Gérer tous →
+                    </Link>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {(() => {
+                      // Extraire les produits uniques des commandes récentes
+                      const uniqueProducts = new Map();
+                      stats.recentOrders.forEach(order => {
+                        order.items.forEach(item => {
+                          if (item.product && !uniqueProducts.has(item.product._id)) {
+                            uniqueProducts.set(item.product._id, {
+                              ...item.product,
+                              quantity: item.quantity,
+                              unitPrice: item.unitPrice,
+                              totalPrice: item.totalPrice
+                            });
+                          }
+                        });
+                      });
+                      
+                      return Array.from(uniqueProducts.values()).slice(0, 4).map((product, index) => (
+                        <div key={index} className="p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                          <div className="flex items-center space-x-3">
+                            {product.images && product.images.length > 0 ? (
+                              <img 
+                                src={product.images[0]} 
+                                alt={product.name}
+                                className="w-12 h-12 object-cover rounded-lg"
+                              />
+                            ) : (
+                              <div className="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
+                                <FiPackage className="w-6 h-6 text-gray-400" />
+                              </div>
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <h4 className="text-sm font-medium text-gray-900 truncate">{product.name}</h4>
+                              <p className="text-xs text-gray-500">Quantité: {product.quantity}</p>
+                              <p className="text-xs text-gray-600">{formatPrice(product.unitPrice)} / unité</p>
+                            </div>
+                          </div>
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                </div>
+              )}
+
+              {/* Commandes récentes et Dépenses par catégorie */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Commandes récentes */}
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-semibold text-gray-900">Commandes récentes</h3>
+                    <Link to="/seller/orders" className="text-sm text-blue-600 hover:text-blue-800">
+                      Voir toutes →
+                    </Link>
+                  </div>
+                  <div className="space-y-3">
+                    {stats?.recentOrders?.slice(0, 5).map((order, index) => (
+                      <div key={index} className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                        <div className="w-10 h-10 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-sm font-semibold">
+                          #{order.orderNumber}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between">
+                            <p className="font-medium text-gray-900">{formatPrice(order.totalAmount)}</p>
+                            <span className={`px-2 py-1 text-xs font-semibold rounded-full ${
+                              order.status === 'delivered' ? 'bg-green-100 text-green-800' :
+                              order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                              order.status === 'processing' ? 'bg-blue-100 text-blue-800' :
+                              order.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {order.status === 'delivered' ? 'Livrée' :
+                               order.status === 'pending' ? 'En attente' :
+                               order.status === 'processing' ? 'En cours' :
+                               order.status === 'cancelled' ? 'Annulée' :
+                               order.status}
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-500">
+                            {order.items?.length || 0} article{order.items?.length > 1 ? 's' : ''} • {new Date(order.createdAt).toLocaleDateString('fr-FR')}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Dépenses par catégorie */}
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Ventes par catégorie</h3>
+                  <div className="space-y-3">
+                    {stats?.categorySales?.map((category, index) => (
+                      <div key={index} className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <FiTag className="w-4 h-4 text-blue-600" />
+                          </div>
+                          <span className="text-sm font-medium text-gray-900">{category.name}</span>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-semibold text-gray-900">{formatPrice(category.amount)}</p>
+                          <p className="text-xs text-gray-500">{category.count} ventes</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          )}
 
-        {/* Quick Actions */}
-        <div className="mt-8 bg-white rounded-lg shadow-sm border">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900">
-              Actions rapides
-            </h3>
-          </div>
-          <div className="p-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Link
-                to="/seller/products/add"
-                className="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                <FiPlus className="h-6 w-6 text-green-600 mr-3" />
-                <div>
-                  <p className="text-sm font-medium text-gray-900">
-                    Ajouter un produit
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Créer un nouveau produit
-                  </p>
+          {/* Section Produits */}
+          {activeSection === 'products' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold text-gray-900">Mes Produits</h2>
+                <div className="flex space-x-3">
+                  <button 
+                    onClick={() => refetchProducts()}
+                    className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 flex items-center space-x-2"
+                  >
+                    <FiRefreshCw className="w-4 h-4" />
+                    <span>Actualiser</span>
+                  </button>
+                  <button className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center space-x-2">
+                    <FiPlus className="w-4 h-4" />
+                    <span>Ajouter un produit</span>
+                  </button>
                 </div>
-              </Link>
-
-              <Link
-                to="/seller/orders"
-                className="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                <FiShoppingBag className="h-6 w-6 text-blue-600 mr-3" />
-                <div>
-                  <p className="text-sm font-medium text-gray-900">
-                    Gérer les commandes
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Voir et traiter les commandes
-                  </p>
-                </div>
-              </Link>
-
-              <Link
-                to="/seller/products"
-                className="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                <FiBarChart2 className="h-6 w-6 text-yellow-600 mr-3" />
-                <div>
-                  <p className="text-sm font-medium text-gray-900">
-                    Mes produits
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Gérer votre catalogue
-                  </p>
-                </div>
-              </Link>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {productsLoading ? (
+                  <div className="col-span-full flex justify-center py-8">
+                    <LoadingSpinner />
+                  </div>
+                ) : products.length === 0 ? (
+                  <div className="col-span-full text-center py-8">
+                    <FiPackage className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                    <p className="text-gray-600">Aucun produit trouvé</p>
+                  </div>
+                ) : (
+                  products.map((product, index) => (
+                  <div key={index} className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                    <div className="h-48 bg-gray-200 flex items-center justify-center">
+                      {product.images && product.images.length > 0 ? (
+                        <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <FiPackage className="w-12 h-12 text-gray-400" />
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <h3 className="font-semibold text-gray-900 mb-2">{product.name}</h3>
+                      <p className="text-sm text-gray-600 mb-3 line-clamp-2">{product.description}</p>
+                      <div className="flex items-center justify-between">
+                        <span className="text-lg font-bold text-blue-600">{formatPrice(product.price)}</span>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          product.status === 'approved' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                        }`}>
+                          {product.status === 'approved' ? 'Approuvé' : 'En attente'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  ))
+                )}
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Section Commandes */}
+          {activeSection === 'orders' && (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-gray-900">Commandes</h2>
+              
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Commande</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Statut</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {ordersLoading ? (
+                        <tr>
+                          <td colSpan="5" className="px-6 py-4 text-center">
+                            <LoadingSpinner />
+                          </td>
+                        </tr>
+                      ) : orders.length === 0 ? (
+                        <tr>
+                          <td colSpan="5" className="px-6 py-4 text-center text-gray-500">
+                            Aucune commande trouvée
+                          </td>
+                        </tr>
+                      ) : (
+                        orders.map((order, index) => (
+                        <tr key={index}>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            {order.orderNumber}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {order.user?.firstName} {order.user?.lastName}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {formatPrice(order.totalAmount)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                              order.status === 'delivered' ? 'bg-green-100 text-green-800' :
+                              order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                              order.status === 'processing' ? 'bg-blue-100 text-blue-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {order.status === 'delivered' ? 'Livré' :
+                               order.status === 'pending' ? 'En attente' :
+                               order.status === 'processing' ? 'En cours' : order.status}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {new Date(order.createdAt).toLocaleDateString('fr-FR')}
+                          </td>
+                        </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Section Profil */}
+          {activeSection === 'profile' && (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-gray-900">Profil</h2>
+              
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <div className="flex items-center space-x-6 mb-6">
+                  <div className="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center">
+                    <span className="text-2xl font-bold text-purple-600">CD</span>
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-semibold text-gray-900">{user?.firstName} {user?.lastName}</h3>
+                    <p className="text-gray-600">{user?.email}</p>
+                    <p className="text-sm text-blue-600 font-medium">Vendeur</p>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Prénom</label>
+                    <input type="text" value={user?.firstName || ''} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" readOnly />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Nom</label>
+                    <input type="text" value={user?.lastName || ''} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" readOnly />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input type="email" value={user?.email || ''} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" readOnly />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Téléphone</label>
+                    <input type="tel" value={user?.phone || ''} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" readOnly />
+                  </div>
+                </div>
+                
+                <div className="mt-6">
+                  <button className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                    Modifier le profil
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Section Analyses */}
+          {activeSection === 'analytics' && (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-gray-900">Analyses</h2>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                  <div className="flex items-center">
+                    <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                      <FiDollarSign className="w-6 h-6 text-green-600" />
+                    </div>
+                    <div className="ml-4">
+                      <p className="text-sm font-medium text-gray-500">Chiffre d'affaires</p>
+                      <p className="text-2xl font-bold text-gray-900">{formatPrice(stats?.revenue?.total || 0)}</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                  <div className="flex items-center">
+                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                      <FiShoppingBag className="w-6 h-6 text-blue-600" />
+                    </div>
+                    <div className="ml-4">
+                      <p className="text-sm font-medium text-gray-500">Commandes</p>
+                      <p className="text-2xl font-bold text-gray-900">{stats?.orders?.total || 0}</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                  <div className="flex items-center">
+                    <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                      <FiUsers className="w-6 h-6 text-purple-600" />
+                    </div>
+                    <div className="ml-4">
+                      <p className="text-sm font-medium text-gray-500">Clients</p>
+                      <p className="text-2xl font-bold text-gray-900">{stats?.customers || 0}</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                  <div className="flex items-center">
+                    <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                      <FiPackage className="w-6 h-6 text-orange-600" />
+                    </div>
+                    <div className="ml-4">
+                      <p className="text-sm font-medium text-gray-500">Produits</p>
+                      <p className="text-2xl font-bold text-gray-900">{stats?.products?.total || 0}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Section Paramètres */}
+          {activeSection === 'settings' && (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-gray-900">Paramètres</h2>
+              
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Notifications</h3>
+                    <div className="space-y-3">
+                      <label className="flex items-center">
+                        <input type="checkbox" className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50" defaultChecked />
+                        <span className="ml-2 text-sm text-gray-700">Nouvelles commandes</span>
+                      </label>
+                      <label className="flex items-center">
+                        <input type="checkbox" className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50" defaultChecked />
+                        <span className="ml-2 text-sm text-gray-700">Messages clients</span>
+                      </label>
+                      <label className="flex items-center">
+                        <input type="checkbox" className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50" />
+                        <span className="ml-2 text-sm text-gray-700">Promotions</span>
+                      </label>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Boutique</h3>
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Nom de la boutique</label>
+                        <input type="text" value="Boutique de Cece" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                        <textarea rows={3} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Décrivez votre boutique..."></textarea>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-end">
+                    <button className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">
+                      Sauvegarder
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 };
 
-export default SellerDashboardPage; 
+export default SellerDashboardPage;

@@ -1,6 +1,5 @@
-const Product = require('../models/Product');
-const User = require('../models/User');
 const { validationResult } = require('express-validator');
+const Product = require('../models/Product');
 
 /**
  * @swagger
@@ -81,11 +80,14 @@ const getAllProducts = async (req, res) => {
       maxPrice,
       origin,
       sortBy = 'createdAt',
-      sortOrder = 'desc'
+      sortOrder = 'desc',
     } = req.query;
 
     // Construire le filtre
-    const filter = { isAvailable: true };
+    const filter = { 
+      status: { $in: ['active', 'approved'] },
+      isAvailable: true
+    };
 
     if (category) {
       filter.category = category;
@@ -128,14 +130,14 @@ const getAllProducts = async (req, res) => {
         page: Number(page),
         limit: Number(limit),
         total,
-        pages
-      }
+        pages,
+      },
     });
   } catch (error) {
     console.error('Erreur lors de la récupération des produits:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération des produits'
+      message: 'Erreur lors de la récupération des produits',
     });
   }
 };
@@ -172,7 +174,7 @@ const getProductById = async (req, res) => {
     if (!product) {
       return res.status(404).json({
         success: false,
-        message: 'Produit non trouvé'
+        message: 'Produit non trouvé',
       });
     }
 
@@ -182,13 +184,13 @@ const getProductById = async (req, res) => {
 
     res.json({
       success: true,
-      data: product
+      data: product,
     });
   } catch (error) {
     console.error('Erreur lors de la récupération du produit:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération du produit'
+      message: 'Erreur lors de la récupération du produit',
     });
   }
 };
@@ -256,17 +258,37 @@ const getProductById = async (req, res) => {
  */
 const createProduct = async (req, res) => {
   try {
+    console.log('🔍 Données reçues pour création produit:', req.body);
+    console.log('🔍 Utilisateur:', req.user);
+    
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
+      console.log('❌ Erreurs de validation:', errors.array());
       return res.status(400).json({
         success: false,
-        errors: errors.array()
+        message: 'Données invalides',
+        errors: errors.array(),
+      });
+    }
+
+    // Vérifier que l'utilisateur est un vendeur ou admin
+    if (!req.user.role || (req.user.role !== 'seller' && req.user.role !== 'admin')) {
+      return res.status(403).json({
+        success: false,
+        message: `Seuls les vendeurs peuvent créer des produits. Votre rôle actuel: ${req.user.role || 'non défini'}`, 
       });
     }
 
     const productData = {
       ...req.body,
-      seller: req.user.id
+      seller: req.user.id,
+      status: 'active', // Approuver automatiquement les produits
+      // Assurer des valeurs par défaut
+      images: req.body.images && req.body.images.length > 0
+        ? req.body.images
+        : ['/images/product-placeholder.svg'],
+      isAvailable: req.body.isAvailable !== false,
+      isFeatured: req.body.isFeatured === true,
     };
 
     const product = new Product(productData);
@@ -278,13 +300,13 @@ const createProduct = async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'Produit créé avec succès',
-      data: populatedProduct
+      data: populatedProduct,
     });
   } catch (error) {
     console.error('Erreur lors de la création du produit:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la création du produit'
+      message: 'Erreur lors de la création du produit',
     });
   }
 };
@@ -326,7 +348,7 @@ const updateProduct = async (req, res) => {
     if (!errors.isEmpty()) {
       return res.status(400).json({
         success: false,
-        errors: errors.array()
+        errors: errors.array(),
       });
     }
 
@@ -335,7 +357,7 @@ const updateProduct = async (req, res) => {
     if (!product) {
       return res.status(404).json({
         success: false,
-        message: 'Produit non trouvé'
+        message: 'Produit non trouvé',
       });
     }
 
@@ -343,26 +365,26 @@ const updateProduct = async (req, res) => {
     if (product.seller.toString() !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({
         success: false,
-        message: 'Vous n\'êtes pas autorisé à modifier ce produit'
+        message: 'Vous n\'êtes pas autorisé à modifier ce produit',
       });
     }
 
     const updatedProduct = await Product.findByIdAndUpdate(
       req.params.id,
       req.body,
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     ).populate('seller', 'firstName lastName company');
 
     res.json({
       success: true,
       message: 'Produit mis à jour avec succès',
-      data: updatedProduct
+      data: updatedProduct,
     });
   } catch (error) {
     console.error('Erreur lors de la mise à jour du produit:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la mise à jour du produit'
+      message: 'Erreur lors de la mise à jour du produit',
     });
   }
 };
@@ -397,7 +419,7 @@ const deleteProduct = async (req, res) => {
     if (!product) {
       return res.status(404).json({
         success: false,
-        message: 'Produit non trouvé'
+        message: 'Produit non trouvé',
       });
     }
 
@@ -405,7 +427,7 @@ const deleteProduct = async (req, res) => {
     if (product.seller.toString() !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({
         success: false,
-        message: 'Vous n\'êtes pas autorisé à supprimer ce produit'
+        message: 'Vous n\'êtes pas autorisé à supprimer ce produit',
       });
     }
 
@@ -413,13 +435,13 @@ const deleteProduct = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Produit supprimé avec succès'
+      message: 'Produit supprimé avec succès',
     });
   } catch (error) {
     console.error('Erreur lors de la suppression du produit:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la suppression du produit'
+      message: 'Erreur lors de la suppression du produit',
     });
   }
 };
@@ -470,7 +492,7 @@ const addReview = async (req, res) => {
     if (!errors.isEmpty()) {
       return res.status(400).json({
         success: false,
-        errors: errors.array()
+        errors: errors.array(),
       });
     }
 
@@ -480,23 +502,23 @@ const addReview = async (req, res) => {
     if (!product) {
       return res.status(404).json({
         success: false,
-        message: 'Produit non trouvé'
+        message: 'Produit non trouvé',
       });
     }
 
     const alreadyReviewed = product.reviews.find(
-      (r) => r.user.toString() === req.user.id.toString()
+      (r) => r.user.toString() === req.user.id.toString(),
     );
 
     if (alreadyReviewed) {
       return res.status(400).json({
         success: false,
-        message: 'Vous avez déjà commenté ce produit'
+        message: 'Vous avez déjà commenté ce produit',
       });
     }
 
     const review = {
-      name: req.user.firstName + ' ' + req.user.lastName,
+      name: `${req.user.firstName} ${req.user.lastName}`,
       rating: Number(rating),
       comment,
       user: req.user.id,
@@ -506,9 +528,8 @@ const addReview = async (req, res) => {
 
     product.numReviews = product.reviews.length;
 
-    product.rating = 
-      product.reviews.reduce((acc, item) => item.rating + acc, 0) /
-      product.reviews.length;
+    product.rating = product.reviews.reduce((acc, item) => item.rating + acc, 0)
+      / product.reviews.length;
 
     await product.save();
 
@@ -516,12 +537,11 @@ const addReview = async (req, res) => {
       success: true,
       message: 'Avis ajouté avec succès',
     });
-
   } catch (error) {
     console.error('Erreur lors de l\'ajout de l\'avis:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de l\'ajout de l\'avis'
+      message: 'Erreur lors de l\'ajout de l\'avis',
     });
   }
 };
@@ -538,23 +558,23 @@ const addReview = async (req, res) => {
  */
 const getFeaturedProducts = async (req, res) => {
   try {
-    const products = await Product.find({ 
-      isFeatured: true, 
-      isAvailable: true 
+    const products = await Product.find({
+      featured: true,
+      status: 'active',
     })
-    .populate('seller', 'firstName lastName company')
-    .sort({ createdAt: -1 })
-    .limit(8);
+      .populate('seller', 'firstName lastName company')
+      .sort({ createdAt: -1 })
+      .limit(8);
 
     res.json({
       success: true,
-      data: products
+      data: products,
     });
   } catch (error) {
     console.error('Erreur lors de la récupération des produits mis en avant:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération des produits mis en avant'
+      message: 'Erreur lors de la récupération des produits mis en avant',
     });
   }
 };
@@ -572,30 +592,30 @@ const getFeaturedProducts = async (req, res) => {
 const getCategories = async (req, res) => {
   try {
     const categories = await Product.distinct('category');
-    
-    const categoryData = categories.map(category => ({
+
+    const categoryData = categories.map((category) => ({
       name: category,
       label: getCategoryLabel(category),
-      count: 0 // Sera mis à jour avec le nombre de produits
+      count: 0, // Sera mis à jour avec le nombre de produits
     }));
 
     // Compter les produits par catégorie
-    for (let category of categoryData) {
-      category.count = await Product.countDocuments({ 
-        category: category.name, 
-        isAvailable: true 
+    for (const category of categoryData) {
+      category.count = await Product.countDocuments({
+        category: category.name,
+        status: 'active',
       });
     }
 
     res.json({
       success: true,
-      data: categoryData
+      data: categoryData,
     });
   } catch (error) {
     console.error('Erreur lors de la récupération des catégories:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération des catégories'
+      message: 'Erreur lors de la récupération des catégories',
     });
   }
 };
@@ -603,11 +623,11 @@ const getCategories = async (req, res) => {
 // Fonction utilitaire pour obtenir le label d'une catégorie
 const getCategoryLabel = (category) => {
   const labels = {
-    'cereals': 'Céréales',
-    'legumes': 'Légumes',
-    'fruits': 'Fruits',
-    'spices': 'Épices',
-    'other': 'Autres'
+    cereals: 'Céréales',
+    legumes: 'Légumes',
+    fruits: 'Fruits',
+    spices: 'Épices',
+    other: 'Autres',
   };
   return labels[category] || category;
 };
@@ -634,18 +654,18 @@ const getProductsBySeller = async (req, res) => {
     const { page = 1, limit = 12 } = req.query;
     const skip = (page - 1) * limit;
 
-    const products = await Product.find({ 
+    const products = await Product.find({
       seller: req.params.sellerId,
-      isAvailable: true 
+      status: 'active',
     })
-    .populate('seller', 'firstName lastName company')
-    .sort({ createdAt: -1 })
-    .skip(skip)
-    .limit(Number(limit));
+      .populate('seller', 'firstName lastName company')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(Number(limit));
 
-    const total = await Product.countDocuments({ 
+    const total = await Product.countDocuments({
       seller: req.params.sellerId,
-      isAvailable: true 
+      status: 'active',
     });
     const pages = Math.ceil(total / limit);
 
@@ -656,14 +676,68 @@ const getProductsBySeller = async (req, res) => {
         page: Number(page),
         limit: Number(limit),
         total,
-        pages
-      }
+        pages,
+      },
     });
   } catch (error) {
     console.error('Erreur lors de la récupération des produits du vendeur:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de la récupération des produits du vendeur'
+      message: 'Erreur lors de la récupération des produits du vendeur',
+    });
+  }
+};
+
+/**
+ * @swagger
+ * /api/products/seller:
+ *   get:
+ *     summary: Récupérer les produits du vendeur connecté
+ *     tags: [Products]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Liste des produits du vendeur
+ */
+const getSellerProducts = async (req, res) => {
+  try {
+    const { page = 1, limit = 12 } = req.query;
+    const skip = (page - 1) * limit;
+
+    const userId = req.user.id || req.user.userId;
+    console.log('Fetching products for seller ID:', userId); // Added log
+
+    const products = await Product.find({
+      seller: userId,
+    })
+      .populate('seller', 'firstName lastName company')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(Number(limit));
+
+    console.log('Found products:', products.length); // Added log
+
+    const total = await Product.countDocuments({
+      seller: userId,
+    });
+    const pages = Math.ceil(total / limit);
+
+    res.json({
+      success: true,
+      data: products,
+      pagination: {
+        page: Number(page),
+        limit: Number(limit),
+        total,
+        pages,
+      },
+    });
+  } catch (error) {
+    console.error('Erreur lors de la récupération des produits du vendeur:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur lors de la récupération des produits du vendeur',
     });
   }
 };
@@ -677,5 +751,6 @@ module.exports = {
   addReview,
   getFeaturedProducts,
   getCategories,
-  getProductsBySeller
-}; 
+  getProductsBySeller,
+  getSellerProducts,
+};

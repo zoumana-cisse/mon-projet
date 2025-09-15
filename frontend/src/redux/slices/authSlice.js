@@ -1,13 +1,19 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import authService from '../../services/authService';
+import tokenService from '../../utils/tokenService';
 
-// Actions asynchrones
+// Actions asynchrones avec vérification d'autorisation
 export const login = createAsyncThunk(
   'auth/login',
   async (credentials, { rejectWithValue }) => {
     try {
+      // Validation des credentials
+      if (!credentials?.email || !credentials?.password) {
+        return rejectWithValue({ message: 'Email et mot de passe requis' });
+      }
+      
       const response = await authService.login(credentials);
-      return response.data;
+      return response;
     } catch (error) {
       return rejectWithValue(error.response?.data || 'Erreur de connexion');
     }
@@ -18,8 +24,13 @@ export const register = createAsyncThunk(
   'auth/register',
   async (userData, { rejectWithValue }) => {
     try {
+      // Validation des données utilisateur
+      if (!userData?.email || !userData?.password || !userData?.firstName || !userData?.lastName) {
+        return rejectWithValue({ message: 'Tous les champs obligatoires doivent être remplis' });
+      }
+      
       const response = await authService.register(userData);
-      return response.data;
+      return response;
     } catch (error) {
       return rejectWithValue(error.response?.data || 'Erreur d\'inscription');
     }
@@ -40,10 +51,16 @@ export const logout = createAsyncThunk(
 
 export const getProfile = createAsyncThunk(
   'auth/getProfile',
-  async (_, { rejectWithValue }) => {
+  async (_, { rejectWithValue, getState }) => {
     try {
+      // Vérifier l'autorisation avant la requête
+      const { auth } = getState();
+      if (!auth.isAuthenticated || !tokenService.isTokenValid()) {
+        return rejectWithValue({ message: 'Non autorisé' });
+      }
+      
       const response = await authService.getProfile();
-      return response.data;
+      return response;
     } catch (error) {
       return rejectWithValue(error.response?.data || 'Erreur de récupération du profil');
     }
@@ -52,8 +69,14 @@ export const getProfile = createAsyncThunk(
 
 export const updateProfile = createAsyncThunk(
   'auth/updateProfile',
-  async (profileData, { rejectWithValue }) => {
+  async (profileData, { rejectWithValue, getState }) => {
     try {
+      // Vérifier l'autorisation
+      const { auth } = getState();
+      if (!auth.isAuthenticated || !tokenService.isTokenValid()) {
+        return rejectWithValue({ message: 'Non autorisé' });
+      }
+      
       const response = await authService.updateProfile(profileData);
       return response.data;
     } catch (error) {
@@ -64,8 +87,19 @@ export const updateProfile = createAsyncThunk(
 
 export const changePassword = createAsyncThunk(
   'auth/changePassword',
-  async (passwordData, { rejectWithValue }) => {
+  async (passwordData, { rejectWithValue, getState }) => {
     try {
+      // Vérifier l'autorisation
+      const { auth } = getState();
+      if (!auth.isAuthenticated || !tokenService.isTokenValid()) {
+        return rejectWithValue({ message: 'Non autorisé' });
+      }
+      
+      // Validation des mots de passe
+      if (!passwordData?.currentPassword || !passwordData?.newPassword) {
+        return rejectWithValue({ message: 'Mot de passe actuel et nouveau mot de passe requis' });
+      }
+      
       const response = await authService.changePassword(passwordData);
       return response.data;
     } catch (error) {
@@ -98,17 +132,25 @@ export const resetPassword = createAsyncThunk(
   }
 );
 
-// État initial
-const initialState = {
-  user: null,
-  token: localStorage.getItem('token'),
-  isAuthenticated: !!localStorage.getItem('token'), // Initialiser isAuthenticated basé sur le token
-  loading: false,
-  error: null,
-  success: null,
-  profileLoading: false,
-  profileError: null,
+// État initial sécurisé
+const getInitialState = () => {
+  const token = tokenService.getToken();
+  const user = tokenService.getUser();
+  const isAuthenticated = token && tokenService.isTokenValid();
+  
+  return {
+    user: isAuthenticated ? user : null,
+    token: isAuthenticated ? token : null,
+    isAuthenticated: !!isAuthenticated,
+    loading: false,
+    error: null,
+    success: null,
+    profileLoading: false,
+    profileError: null,
+  };
 };
+
+const initialState = getInitialState();
 
 // Slice
 const authSlice = createSlice({
@@ -128,11 +170,15 @@ const authSlice = createSlice({
       state.user = null;
       state.token = null;
       state.isAuthenticated = false;
-      localStorage.removeItem('token');
+      tokenService.clearAll();
     },
     setToken: (state, action) => {
       state.token = action.payload;
-      localStorage.setItem('token', action.payload);
+      tokenService.setToken(action.payload);
+    },
+    updateUser: (state, action) => {
+      state.user = { ...state.user, ...action.payload };
+      tokenService.setUser(state.user);
     },
   },
   extraReducers: (builder) => {
@@ -148,7 +194,9 @@ const authSlice = createSlice({
         state.user = action.payload.data.user;
         state.token = action.payload.data.token;
         state.success = action.payload.message;
-        localStorage.setItem('token', action.payload.data.token);
+        state.error = null;
+        tokenService.setToken(action.payload.data.token);
+        tokenService.setUser(action.payload.data.user);
       })
       .addCase(login.rejected, (state, action) => {
         state.loading = false;
@@ -166,7 +214,9 @@ const authSlice = createSlice({
         state.user = action.payload.data.user;
         state.token = action.payload.data.token;
         state.success = action.payload.message;
-        localStorage.setItem('token', action.payload.data.token);
+        state.error = null;
+        tokenService.setToken(action.payload.data.token);
+        tokenService.setUser(action.payload.data.user);
       })
       .addCase(register.rejected, (state, action) => {
         state.loading = false;
@@ -183,7 +233,7 @@ const authSlice = createSlice({
         state.token = null;
         state.isAuthenticated = false;
         state.success = 'Déconnexion réussie';
-        localStorage.removeItem('token');
+        tokenService.clearAll();
       })
       .addCase(logout.rejected, (state, action) => {
         state.loading = false;
@@ -213,6 +263,7 @@ const authSlice = createSlice({
         state.profileLoading = false;
         state.user = action.payload.data.user;
         state.success = action.payload.message;
+        tokenService.setUser(action.payload.data.user);
       })
       .addCase(updateProfile.rejected, (state, action) => {
         state.profileLoading = false;
@@ -264,7 +315,7 @@ const authSlice = createSlice({
 });
 
 // Actions
-export const { setUser, clearError, clearSuccess, clearAuth, setToken } = authSlice.actions;
+export const { setUser, updateUser, clearError, clearSuccess, clearAuth, setToken } = authSlice.actions;
 
 // Selectors
 export const selectAuth = (state) => state.auth;
@@ -277,4 +328,4 @@ export const selectAuthSuccess = (state) => state.auth.success;
 export const selectProfileLoading = (state) => state.auth.profileLoading;
 export const selectProfileError = (state) => state.auth.profileError;
 
-export default authSlice.reducer; 
+export default authSlice.reducer;

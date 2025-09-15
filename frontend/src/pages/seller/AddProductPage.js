@@ -3,12 +3,10 @@ import { useForm } from 'react-hook-form';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { 
-  FiUpload, 
   FiX, 
   FiSave, 
   FiArrowLeft,
-  FiImage,
-  FiPackage
+  FiImage
 } from 'react-icons/fi';
 import productService from '../../services/productService';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -22,12 +20,8 @@ const AddProductPage = () => {
   const {
     register,
     handleSubmit,
-    formState: { errors },
-    watch,
-    setValue
+    formState: { errors }
   } = useForm();
-
-  const userType = watch('userType', 'user');
 
   const categories = [
     { value: 'cereals', label: 'Céréales' },
@@ -83,34 +77,33 @@ const AddProductPage = () => {
   };
 
   const onSubmit = async (data) => {
-    if (images.length === 0) {
-      toast.error('Veuillez ajouter au moins une image');
-      return;
-    }
-
     setIsLoading(true);
     try {
-      // In a real app, you would upload images to Cloudinary first
-      // For now, we'll use the image URLs directly
       const productData = {
-        ...data,
-        images: imageUrls,
+        name: data.name,
+        description: data.description,
+        category: data.category,
+        origin: data.origin,
         price: parseFloat(data.price),
         stock: parseInt(data.stock),
-        minOrder: parseInt(data.minOrder),
-        isAvailable: data.isAvailable === 'true',
-        isFeatured: data.isFeatured === 'true'
+        unit: data.unit,
+        images: imageUrls.length > 0 ? imageUrls : [
+          `https://via.placeholder.com/400x300/4ade80/ffffff?text=${encodeURIComponent(data.name)}`
+        ],
+        featured: data.isFeatured === 'true',
+        specifications: {
+          quality: data.specifications?.grade || '',
+          packaging: data.specifications?.weight || '',
+          certification: data.specifications?.certification || ''
+        }
       };
 
-      const response = await productService.createProduct(productData);
-      toast.success(`🎉 Produit "${data.name}" créé avec succès ! Il est maintenant visible dans votre catalogue.`);
-      
-      // Petite pause pour que l'utilisateur voie le message
-      setTimeout(() => {
-        navigate('/seller/products');
-      }, 1500);
+      await productService.createProduct(productData);
+      toast.success('Produit créé avec succès !');
+      navigate('/seller/products');
     } catch (error) {
-      toast.error(error.message || 'Erreur lors de la création du produit');
+      console.error('Erreur création produit:', error);
+      toast.error(error.response?.data?.message || 'Erreur lors de la création du produit');
     } finally {
       setIsLoading(false);
     }
