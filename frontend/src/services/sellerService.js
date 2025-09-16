@@ -1,142 +1,100 @@
 import api from './api';
 
 class SellerService {
-  // Dashboard
-  async getDashboardStats() {
+  // Dashboard et statistiques
+  async getDashboard() {
     return await api.get('/seller/dashboard');
   }
 
-  // Products management
+  async getDashboardStats() {
+    return await api.get('/seller/stats');
+  }
+
+  // Produits
   async getProducts(params = {}) {
     return await api.get('/seller/products', { params });
   }
 
-  async getProduct(id) {
-    return await api.get(`/seller/products/${id}`);
+  async getProductById(productId) {
+    return await api.get(`/seller/products/${productId}`);
   }
 
   async createProduct(productData) {
     return await api.post('/seller/products', productData);
   }
 
-  async updateProduct(id, productData) {
-    return await api.put(`/seller/products/${id}`, productData);
+  async updateProduct(productId, productData) {
+    return await api.put(`/seller/products/${productId}`, productData);
   }
 
-  async deleteProduct(id) {
-    return await api.delete(`/seller/products/${id}`);
+  async deleteProduct(productId) {
+    return await api.delete(`/seller/products/${productId}`);
   }
 
-  async uploadProductImage(productId, imageData) {
-    return await api.post(`/seller/products/${productId}/images`, imageData);
+  async toggleProductStatus(productId, status) {
+    return await api.put(`/seller/products/${productId}`, { 
+      isAvailable: status === 'active' 
+    });
   }
 
-  // Orders management
+  // Commandes
   async getOrders(params = {}) {
     return await api.get('/seller/orders', { params });
   }
 
-  async getOrder(id) {
-    return await api.get(`/seller/orders/${id}`);
+  async getOrderById(orderId) {
+    return await api.get(`/seller/orders/${orderId}`);
   }
 
-  async updateOrderStatus(id, status) {
-    return await api.put(`/seller/orders/${id}/status`, { status });
+  async updateOrderStatus(orderId, status) {
+    return await api.put(`/seller/orders/${orderId}/status`, { status });
   }
 
-  // Analytics
+  // Analytics et rapports
   async getAnalytics(params = {}) {
     return await api.get('/seller/analytics', { params });
   }
 
   async getSalesReport(params = {}) {
-    return await api.get('/seller/analytics/sales', { params });
+    return await api.get('/seller/reports/sales', { params });
   }
 
-  async getProductPerformance(params = {}) {
-    return await api.get('/seller/analytics/products', { params });
+  async getProductStats(productId) {
+    return await api.get(`/seller/products/${productId}/stats`);
   }
 
-  // Profile management
-  async getProfile() {
-    return await api.get('/seller/profile');
-  }
-
-  async updateProfile(profileData) {
-    return await api.put('/seller/profile', profileData);
-  }
-
-  async updateBusinessInfo(businessData) {
-    return await api.put('/seller/business', businessData);
+  // Clients
+  async getCustomers(params = {}) {
+    return await api.get('/seller/customers', { params });
   }
 
   // Notifications
-  async getNotifications() {
-    return await api.get('/seller/notifications');
+  async getNotifications(params = {}) {
+    return await api.get('/seller/notifications', { params });
   }
 
-  async markNotificationAsRead(id) {
-    return await api.put(`/seller/notifications/${id}/read`);
+  async markNotificationAsRead(notificationId) {
+    return await api.put(`/seller/notifications/${notificationId}/read`);
   }
 
-  // Support
-  async getSupportTickets() {
-    return await api.get('/seller/support');
-  }
-
-  async createSupportTicket(ticketData) {
-    return await api.post('/seller/support', ticketData);
-  }
-
-  // Settings
+  // Paramètres du vendeur
   async getSettings() {
     return await api.get('/seller/settings');
   }
 
-  async updateSettings(settings) {
-    return await api.put('/seller/settings', settings);
+  async updateSettings(settingsData) {
+    return await api.put('/seller/settings', settingsData);
   }
 
-  // Inventory management
-  async getInventory(params = {}) {
-    return await api.get('/seller/inventory', { params });
+  // Paiements et retraits
+  async getPayouts(params = {}) {
+    return await api.get('/seller/payouts', { params });
   }
 
-  async updateInventory(productId, inventoryData) {
-    return await api.put(`/seller/inventory/${productId}`, inventoryData);
-  }
-
-  // Commission and earnings
-  async getEarnings(params = {}) {
-    return await api.get('/seller/earnings', { params });
-  }
-
-  async getCommissionHistory(params = {}) {
-    return await api.get('/seller/commission', { params });
-  }
-
-  // Bank account management
-  async getBankAccounts() {
-    return await api.get('/seller/bank-accounts');
-  }
-
-  async addBankAccount(accountData) {
-    return await api.post('/seller/bank-accounts', accountData);
-  }
-
-  async updateBankAccount(id, accountData) {
-    return await api.put(`/seller/bank-accounts/${id}`, accountData);
-  }
-
-  async deleteBankAccount(id) {
-    return await api.delete(`/seller/bank-accounts/${id}`);
+  async requestPayout(payoutData) {
+    return await api.post('/seller/payouts', payoutData);
   }
 }
 
 const sellerService = new SellerService();
 export default sellerService;
-
-
-
-
-

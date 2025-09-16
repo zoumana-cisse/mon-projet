@@ -192,15 +192,23 @@ const forgotPassword = async (req, res) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'Aucun utilisateur trouvé avec cet email',
+        message: 'Aucun compte trouvé avec cette adresse email. Vérifiez votre saisie ou créez un nouveau compte.',
+        code: 'USER_NOT_FOUND'
       });
     }
 
     // Générer le token de réinitialisation
     const resetToken = crypto.randomBytes(32).toString('hex');
     user.resetPasswordToken = resetToken;
-    user.resetPasswordExpires = Date.now() + 60 * 60 * 1000; // 1 heure
+    // En développement, token valide 24h, en production 1h
+    const expirationTime = process.env.NODE_ENV === 'development' 
+      ? 24 * 60 * 60 * 1000  // 24 heures en développement
+      : 60 * 60 * 1000;      // 1 heure en production
+    user.resetPasswordExpires = Date.now() + expirationTime;
     await user.save();
+    
+    console.log('🔑 Token généré:', resetToken);
+    console.log('⏰ Expiration:', new Date(user.resetPasswordExpires).toLocaleString());
 
     // Envoyer l'email de réinitialisation
     const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
@@ -217,6 +225,12 @@ const forgotPassword = async (req, res) => {
     res.json({
       success: true,
       message: 'Un email de réinitialisation a été envoyé à votre adresse email',
+      // En mode développement, retourner le token et l'URL complète
+      ...(process.env.NODE_ENV === 'development' && { 
+        resetToken, 
+        resetUrl: `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`,
+        message: 'Mode développement : Utilisez le lien ci-dessous pour réinitialiser votre mot de passe'
+      })
     });
   } catch (error) {
     console.error('Erreur lors de la demande de réinitialisation:', error);
@@ -231,6 +245,10 @@ const forgotPassword = async (req, res) => {
 const resetPassword = async (req, res) => {
   try {
     const { token, password } = req.body;
+    
+    console.log('🔍 Validation token:', token);
+    console.log('⏰ Heure actuelle:', new Date().toLocaleString());
+    console.log('⏰ Timestamp actuel:', Date.now());
 
     const user = await User.findOne({
       resetPasswordToken: token,
@@ -238,14 +256,25 @@ const resetPassword = async (req, res) => {
     });
 
     if (!user) {
+      // Vérifier si le token existe mais est expiré
+      const expiredUser = await User.findOne({ resetPasswordToken: token });
+      if (expiredUser) {
+        console.log('❌ Token expiré. Expiration était:', new Date(expiredUser.resetPasswordExpires).toLocaleString());
+      } else {
+        console.log('❌ Token introuvable en base');
+      }
+      
       return res.status(400).json({
         success: false,
-        message: 'Token de réinitialisation invalide ou expiré',
+        message: 'Token de réinitialisation invalide ou expiré. Veuillez demander un nouveau lien de réinitialisation.',
+        code: 'INVALID_TOKEN'
       });
     }
+    
+    console.log('✅ Token valide trouvé pour:', user.email);
 
-    // Mettre à jour le mot de passe
-    user.password = password;
+    // Mettre à jour le mot de passe (le middleware User.js s'occupera du hachage)
+    user.password = password; // Mot de passe en clair, le middleware le hachera
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
     await user.save();

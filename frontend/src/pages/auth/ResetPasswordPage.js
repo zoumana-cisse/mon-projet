@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { FiLock, FiCheckCircle, FiEye, FiEyeOff } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import api from '../../services/api';
 
 const ResetPasswordPage = () => {
-  const { token } = useParams();
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token');
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     password: '',
@@ -15,9 +16,13 @@ const ResetPasswordPage = () => {
   const [isSuccess, setIsSuccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [passwordStrength, setPasswordStrength] = useState(0);
 
   useEffect(() => {
+    console.log('🔍 ResetPasswordPage - Token reçu:', token);
+    console.log('🔍 ResetPasswordPage - URL complète:', window.location.href);
     if (!token) {
+      console.log('❌ Aucun token trouvé, redirection vers forgot-password');
       navigate('/forgot-password');
     }
   }, [token, navigate]);
@@ -27,11 +32,43 @@ const ResetPasswordPage = () => {
       ...formData,
       [e.target.name]: e.target.value
     });
+
+    // Calculer la force du mot de passe
+    if (e.target.name === 'password') {
+      const strength = calculatePasswordStrength(e.target.value);
+      setPasswordStrength(strength);
+    }
+  };
+
+  const calculatePasswordStrength = (password) => {
+    let strength = 0;
+    if (password.length >= 6) strength++;
+    if (password.length >= 8) strength++;
+    if (/[a-z]/.test(password)) strength++;
+    if (/[A-Z]/.test(password)) strength++;
+    if (/\d/.test(password)) strength++;
+    if (/[^A-Za-z0-9]/.test(password)) strength++;
+    return Math.min(strength, 5);
+  };
+
+  const getPasswordStrengthColor = (strength) => {
+    if (strength <= 2) return 'bg-red-500';
+    if (strength <= 3) return 'bg-yellow-500';
+    if (strength <= 4) return 'bg-blue-500';
+    return 'bg-green-500';
+  };
+
+  const getPasswordStrengthText = (strength) => {
+    if (strength <= 2) return 'Faible';
+    if (strength <= 3) return 'Moyen';
+    if (strength <= 4) return 'Bon';
+    return 'Très fort';
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     
+    // Validation côté client
     if (formData.password !== formData.confirmPassword) {
       toast.error('Les mots de passe ne correspondent pas');
       return;
@@ -42,12 +79,19 @@ const ResetPasswordPage = () => {
       return;
     }
 
+    // Validation de la force du mot de passe
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/;
+    if (!passwordRegex.test(formData.password)) {
+      toast.error('Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
       const response = await api.post('/auth/reset-password', {
         token,
-        newPassword: formData.password
+        password: formData.password
       });
       
       if (response.success) {
@@ -55,7 +99,17 @@ const ResetPasswordPage = () => {
         toast.success('Mot de passe réinitialisé avec succès !');
       }
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Erreur lors de la réinitialisation');
+      const errorMessage = error.response?.data?.message || 'Erreur lors de la réinitialisation';
+      const errorCode = error.response?.data?.code;
+      
+      if (errorCode === 'INVALID_TOKEN') {
+        toast.error('Le lien de réinitialisation a expiré. Veuillez demander un nouveau lien.');
+        setTimeout(() => {
+          navigate('/forgot-password');
+        }, 3000);
+      } else {
+        toast.error(errorMessage);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -135,6 +189,33 @@ const ResetPasswordPage = () => {
                 )}
               </button>
             </div>
+            
+            {/* Indicateur de force du mot de passe */}
+            {formData.password && (
+              <div className="mt-3">
+                <div className="flex items-center justify-between text-xs text-gray-600 mb-2">
+                  <span>Force du mot de passe :</span>
+                  <span className={`font-medium ${
+                    passwordStrength <= 2 ? 'text-red-600' :
+                    passwordStrength <= 3 ? 'text-yellow-600' :
+                    passwordStrength <= 4 ? 'text-blue-600' : 'text-green-600'
+                  }`}>
+                    {getPasswordStrengthText(passwordStrength)}
+                  </span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className={`h-2 rounded-full transition-all duration-300 ${getPasswordStrengthColor(passwordStrength)}`}
+                    style={{ width: `${(passwordStrength / 5) * 100}%` }}
+                  ></div>
+                </div>
+                {passwordStrength < 3 && formData.password.length > 0 && (
+                  <p className="text-xs text-red-600 mt-1">
+                    💡 Conseil : Ajoutez des majuscules, minuscules et chiffres pour renforcer votre mot de passe
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           <div>

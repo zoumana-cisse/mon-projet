@@ -4,10 +4,8 @@ import { useQuery } from 'react-query';
 import { toast } from 'react-hot-toast';
 import { 
   FiUsers, FiPackage, FiShoppingBag, FiDollarSign, FiTrendingUp,
-  FiShield, FiSettings, FiMail, FiBarChart2, FiHome, FiAlertTriangle,
-  FiCheckCircle, FiClock, FiEye, FiGrid, FiList, FiPlusCircle, FiEdit,
-  FiTrash2, FiEyeOff, FiUserPlus, FiUserMinus, FiUserX, FiUserCheck,
-  FiCalendar, FiTag, FiMapPin, FiPhone, FiGlobe, FiDatabase, FiRefreshCw,
+  FiSettings, FiBarChart2, FiHome, FiAlertTriangle,
+  FiCheckCircle, FiRefreshCw, FiUserCheck, FiTag,
   FiBell, FiTarget, FiActivity, FiChevronRight, FiPlus
 } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
@@ -19,13 +17,28 @@ const SellerDashboardPage = () => {
   const { user } = useSelector((state) => state.auth);
   const [activeSection, setActiveSection] = useState('dashboard');
 
-  // Récupération des statistiques du vendeur
-  const { data: stats, isLoading: statsLoading, error: statsError } = useQuery(
+  // Récupération des données du dashboard
+  const { data: dashboardData, isLoading: dashboardLoading, refetch: refetchDashboard } = useQuery(
+    'sellerDashboard',
+    () => sellerService.getDashboard(),
+    {
+      onSuccess: (data) => {
+        console.log('📊 Seller Dashboard:', data);
+      },
+      onError: (error) => {
+        console.error('❌ Erreur dashboard vendeur:', error);
+        toast.error('Erreur lors du chargement du dashboard');
+      }
+    }
+  );
+
+  // Récupération des statistiques détaillées
+  const { data: statsData, isLoading: statsLoading, error: statsError } = useQuery(
     'sellerStats',
     () => sellerService.getDashboardStats(),
     {
       onSuccess: (data) => {
-        console.log('📊 Seller Stats:', data);
+        console.log('📈 Seller Stats:', data);
       },
       onError: (error) => {
         console.error('❌ Erreur stats vendeur:', error);
@@ -34,38 +47,27 @@ const SellerDashboardPage = () => {
     }
   );
 
-  // Récupération des produits du vendeur
-  const { data: productsData, isLoading: productsLoading, refetch: refetchProducts } = useQuery(
-    'sellerProducts',
-    () => sellerService.getProducts(),
-    {
-      onSuccess: (data) => {
-        console.log('📦 Seller Products:', data);
-      },
-      onError: (error) => {
-        console.error('❌ Erreur produits vendeur:', error);
-        toast.error('Erreur lors du chargement des produits');
-      }
-    }
-  );
+  // Récupération des commandes du vendeur (pour usage futur)
+  // const { data: ordersData, isLoading: ordersLoading } = useQuery(
+  //   'sellerOrders',
+  //   () => sellerService.getOrders(),
+  //   {
+  //     onSuccess: (data) => {
+  //       console.log('🛒 Seller Orders:', data);
+  //     },
+  //     onError: (error) => {
+  //       console.error('❌ Erreur commandes vendeur:', error);
+  //       toast.error('Erreur lors du chargement des commandes');
+  //     }
+  //   }
+  // );
 
-  // Récupération des commandes du vendeur
-  const { data: ordersData, isLoading: ordersLoading } = useQuery(
-    'sellerOrders',
-    () => sellerService.getOrders(),
-    {
-      onSuccess: (data) => {
-        console.log('🛒 Seller Orders:', data);
-      },
-      onError: (error) => {
-        console.error('❌ Erreur commandes vendeur:', error);
-        toast.error('Erreur lors du chargement des commandes');
-      }
-    }
-  );
-
-  const products = productsData?.data?.data || [];
-  const orders = ordersData?.data?.data || [];
+  // Extraction des données dynamiques
+  const dashboard = dashboardData?.data || {};
+  const stats = statsData?.data || {};
+  const products = dashboard?.topProducts || [];
+  const orders = dashboard?.recentOrders || [];
+  const overview = dashboard?.overview || {};
 
   // Navigation items pour le dashboard vendeur
   const navigationItems = [
@@ -86,9 +88,9 @@ const SellerDashboardPage = () => {
       link: '/seller/products',
       bgColor: 'bg-blue-100',
       color: 'text-blue-600',
-      count: stats?.products?.active || 0,
-      status: stats?.products?.active > 0 ? 'Actif' : 'Aucun',
-      subCount: `${stats?.products?.total || 0} au total`
+      count: overview?.activeProducts || 0,
+      status: overview?.activeProducts > 0 ? 'Actif' : 'Aucun',
+      subCount: `${overview?.totalProducts || 0} au total`
     },
     {
       title: 'Commandes',
@@ -97,9 +99,9 @@ const SellerDashboardPage = () => {
       link: '/seller/orders',
       bgColor: 'bg-green-100',
       color: 'text-green-600',
-      count: stats?.orders?.total || 0,
-      status: stats?.orders?.pending > 0 ? 'En attente' : 'Aucun',
-      subCount: `${stats?.orders?.pending || 0} en attente`
+      count: overview?.totalOrders || 0,
+      status: overview?.pendingOrders > 0 ? 'En attente' : 'Aucun',
+      subCount: `${overview?.pendingOrders || 0} en attente`
     },
     {
       title: 'Chiffre d\'affaires',
@@ -108,40 +110,40 @@ const SellerDashboardPage = () => {
       link: '/seller/analytics',
       bgColor: 'bg-purple-100',
       color: 'text-purple-600',
-      count: stats?.revenue?.monthly || 0,
+      count: overview?.monthlyRevenue || 0,
       isCurrency: true,
-      status: stats?.revenue?.monthly > 0 ? 'Croissance' : 'Début'
+      status: overview?.monthlyRevenue > 0 ? 'Croissance' : 'Début'
     },
     {
-      title: 'Stock',
-      description: 'Gestion des inventaires',
-      icon: FiPackage,
-      link: '/seller/products',
-      bgColor: 'bg-orange-100',
-      color: 'text-orange-600',
-      count: stats?.inventory?.lowStock || 0,
-      status: stats?.inventory?.lowStock > 0 ? 'Rupture' : 'Disponible',
-      subCount: `${stats?.inventory?.total || 0} produits`
-    },
-    {
-      title: 'Clients',
+      title: 'Clients uniques',
       description: 'Base de clients uniques',
       icon: FiUsers,
       link: '/seller/analytics',
       bgColor: 'bg-indigo-100',
       color: 'text-indigo-600',
-      count: stats?.customers || 0,
+      count: overview?.uniqueCustomers || 0,
       status: 'Actifs'
     },
     {
-      title: 'Performance',
-      description: 'Métriques de votre boutique',
-      icon: FiTrendingUp,
-      link: '/seller/analytics',
+      title: 'Commandes livrées',
+      description: 'Commandes complétées',
+      icon: FiCheckCircle,
+      link: '/seller/orders',
       bgColor: 'bg-emerald-100',
       color: 'text-emerald-600',
-      count: stats?.performance?.rating || 0,
-      status: stats?.performance?.rating >= 4 ? 'Excellent' : 'En cours'
+      count: overview?.completedOrders || 0,
+      status: overview?.completedOrders > 0 ? 'Livrées' : 'Aucune'
+    },
+    {
+      title: 'Revenus totaux',
+      description: 'Chiffre d\'affaires total',
+      icon: FiTrendingUp,
+      link: '/seller/analytics',
+      bgColor: 'bg-yellow-100',
+      color: 'text-yellow-600',
+      count: overview?.totalRevenue || 0,
+      isCurrency: true,
+      status: overview?.totalRevenue > 0 ? 'Excellent' : 'Début'
     }
   ];
 
@@ -234,7 +236,7 @@ const SellerDashboardPage = () => {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-gray-500">Clients uniques</p>
-                      <p className="text-lg font-semibold text-gray-900">{stats?.customers || 0}</p>
+                      <p className="text-lg font-semibold text-gray-900">{overview?.uniqueCustomers || 0}</p>
                     </div>
                   </div>
 
@@ -244,7 +246,7 @@ const SellerDashboardPage = () => {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-gray-500">Commandes récentes</p>
-                      <p className="text-lg font-semibold text-gray-900">{stats?.orders?.recent || 0}</p>
+                      <p className="text-lg font-semibold text-gray-900">{orders?.length || 0}</p>
                     </div>
                   </div>
                 </div>
@@ -457,7 +459,7 @@ const SellerDashboardPage = () => {
                 <h2 className="text-2xl font-bold text-gray-900">Mes Produits</h2>
                 <div className="flex space-x-3">
                   <button 
-                    onClick={() => refetchProducts()}
+                    onClick={() => refetchDashboard()}
                     className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 flex items-center space-x-2"
                   >
                     <FiRefreshCw className="w-4 h-4" />
@@ -471,7 +473,7 @@ const SellerDashboardPage = () => {
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {productsLoading ? (
+                {dashboardLoading ? (
                   <div className="col-span-full flex justify-center py-8">
                     <LoadingSpinner />
                   </div>
@@ -527,7 +529,7 @@ const SellerDashboardPage = () => {
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                      {ordersLoading ? (
+                      {dashboardLoading ? (
                         <tr>
                           <td colSpan="5" className="px-6 py-4 text-center">
                             <LoadingSpinner />
@@ -708,7 +710,7 @@ const SellerDashboardPage = () => {
                     <div className="space-y-3">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">Nom de la boutique</label>
-                        <input type="text" value="Boutique de Cece" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                        <input type="text" value="Boutique de Cece" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" readOnly />
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>

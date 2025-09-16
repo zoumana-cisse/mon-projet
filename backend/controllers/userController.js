@@ -272,7 +272,7 @@ const getDashboard = async (req, res) => {
     // Commandes récentes
     const recentOrders = await Order.find({ user: userId })
       .populate('items.product', 'name images')
-      .populate('seller', 'firstName lastName company')
+      .populate('items.seller', 'firstName lastName company')
       .sort({ createdAt: -1 })
       .limit(5);
 

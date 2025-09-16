@@ -1,58 +1,46 @@
 const express = require('express');
-const router = express.Router();
-const { auth, authorize } = require('../middleware/auth');
 const sellerController = require('../controllers/sellerController');
+const { auth } = require('../middleware/auth');
 
-// Middleware pour vérifier que l'utilisateur est un vendeur
+const router = express.Router();
+
+// Middleware d'authentification pour toutes les routes
 router.use(auth);
-router.use(authorize('seller'));
 
-// Dashboard
-router.get('/dashboard', sellerController.getDashboardStats);
+// Dashboard et statistiques
+router.get('/dashboard', sellerController.getDashboard);
+router.get('/stats', sellerController.getStats);
 
-// Products management
+// Produits
 router.get('/products', sellerController.getProducts);
-router.get('/products/:id', sellerController.getProduct);
+router.get('/products/:id', sellerController.getProductById);
 router.post('/products', sellerController.createProduct);
 router.put('/products/:id', sellerController.updateProduct);
 router.delete('/products/:id', sellerController.deleteProduct);
 
-// Orders management
+// Commandes
 router.get('/orders', sellerController.getOrders);
-router.get('/orders/:id', sellerController.getOrder);
+router.get('/orders/:id', sellerController.getOrderById);
 router.put('/orders/:id/status', sellerController.updateOrderStatus);
 
 // Analytics
-router.get('/analytics', (req, res) => {
-  res.json({ success: true, message: 'Analytics vendeur - à implémenter' });
-});
+router.get('/analytics', sellerController.getAnalytics);
+router.get('/reports/sales', sellerController.getSalesReport);
+router.get('/products/:id/stats', sellerController.getProductStats);
 
-// Profile management
-router.get('/profile', (req, res) => {
-  res.json({ success: true, data: req.user });
-});
-
-router.put('/profile', (req, res) => {
-  res.json({ success: true, message: 'Profil mis à jour' });
-});
+// Clients
+router.get('/customers', sellerController.getCustomers);
 
 // Notifications
-router.get('/notifications', (req, res) => {
-  res.json({ success: true, data: [] });
-});
+router.get('/notifications', sellerController.getNotifications);
+router.put('/notifications/:id/read', sellerController.markNotificationAsRead);
 
-// Settings
-router.get('/settings', (req, res) => {
-  res.json({ success: true, data: {} });
-});
+// Paramètres
+router.get('/settings', sellerController.getSettings);
+router.put('/settings', sellerController.updateSettings);
 
-router.put('/settings', (req, res) => {
-  res.json({ success: true, message: 'Paramètres mis à jour' });
-});
+// Paiements
+router.get('/payouts', sellerController.getPayouts);
+router.post('/payouts', sellerController.requestPayout);
 
 module.exports = router;
-
-
-
-
-
